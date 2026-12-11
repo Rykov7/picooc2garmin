@@ -68,9 +68,27 @@ def classify(df):
     return (kind, df) if ok else (None, None)
 
 
-def newest(pattern):
-    files = sorted(DOWNLOADS.glob(pattern), key=lambda p: p.stat().st_mtime)
-    return files[-1] if files else None
+def read_export(path):
+    """Читает выгрузку Picooc: ('weight' | 'bp', df) или (None, None)."""
+    try:
+        return classify(pd.read_excel(path, engine="openpyxl"))  # xlsx, даже если файл .csv
+    except Exception:
+        return None, None
+
+
+def find_in_downloads():
+    """Самые свежие выгрузки веса и давления в «Загрузках». Имена файлов зависят от языка
+    приложения, поэтому файлы распознаются по содержимому."""
+    files = sorted((p for p in DOWNLOADS.glob("*") if p.suffix.lower() in (".xlsx", ".csv")),
+                   key=lambda p: p.stat().st_mtime, reverse=True)[:50]
+    found = {}
+    for p in files:
+        kind, _ = read_export(p)
+        if kind and kind not in found:
+            found[kind] = p
+        if len(found) == 2:
+            break
+    return list(found.values())
 
 
 def local(t):
@@ -127,16 +145,13 @@ def main(argv=None) -> None:
     quiet = "--quiet" in argv   # для бота: печатать только загруженные измерения
     say = (lambda *a, **k: None) if quiet else print
 
-    paths = [pathlib.Path(a) for a in args] or [
-        p for p in (newest("Health data file*"), newest("Blood pressure data file*")) if p
-    ]
+    paths = [pathlib.Path(a) for a in args] or find_in_downloads()
     if not paths:
         sys.exit(f"Не нашёл выгрузок Picooc в {DOWNLOADS}. Укажите файлы явно.")
 
     weight_df = bp_df = None
     for p in paths:
-        df = pd.read_excel(p, engine="openpyxl")  # Picooc отдаёт xlsx, даже если файл .csv
-        kind, df = classify(df)
+        kind, df = read_export(p)
         if kind is None:
             say(f"Пропускаю {p.name}: не похоже на выгрузку Picooc")
             continue

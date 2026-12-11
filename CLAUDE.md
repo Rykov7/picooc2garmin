@@ -19,7 +19,8 @@ Installable package `src/picooc_garmin_sync/`, console scripts declared in `pypr
 ## Picooc data quirks (verified against real data)
 
 - Export is **xlsx even when the file is named `.csv`**.
-- **Column headers are localized** (the app language changes them). Columns are recognized by count and order (`WEIGHT_COLUMNS` 11 cols, `BP_COLUMNS` 5 cols in `sync.py`) plus a sanity check of the values — never by header text or file name.
+- **Everything textual is localized** by the app language: column headers, attachment file names (`Health data file.xlsx` / `Файл_данных_о_здоровье.xlsx`), e-mail subject and body. Only the sender address is stable. Column order was verified identical in EN and RU exports.
+- Columns are recognized by count and order (`WEIGHT_COLUMNS` 11 cols, `BP_COLUMNS` 5 cols in `sync.py`) plus a sanity check of the values — never by header text, file name or subject. Local mode (`find_in_downloads`) also picks files by content.
 - **Weight timestamps are UTC+8** (China). **Blood pressure timestamps are the phone's local time** (`TZ`, default Europe/Moscow). Don't unify them.
 - `Muscles(%)` is closer to lean mass than skeletal muscle — not uploaded on purpose.
 - `Metabolic age` is not uploaded: Garmin stores it ×(ms per year) and the web UI shows garbage. Garmin mobile app doesn't show it at all.
