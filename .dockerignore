@@ -5,3 +5,4 @@ tools
 *.md
 *.bat
 **/__pycache__
+CLAUDE.md
