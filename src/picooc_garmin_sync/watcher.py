@@ -355,13 +355,13 @@ def poll():
             process(imap, uid)
 
 
-def telegram_sent(kind, result):
+def telegram_sent(kind, result, to=None):
     var = notify.VARS.get(kind, kind)
     what = f"уведомление «{notify.TITLES.get(kind, kind)}»"
     if result == "sent":
-        log(f"  {OK} Telegram: {what} отправлено {gray(f'({var}=on)')}")
+        log(f"  {OK} Telegram: {what} доставлено {to or ''} {gray(f'({var}=on)')}")
     elif result == "queued":
-        log(f"  {WARN} Telegram: {what} не доставлено, отправлю, когда связь восстановится")
+        log(f"  {WARN} Telegram: {what} не доставлено ({to}), отправлю, когда связь восстановится")
     elif result == "disabled":
         log(gray(f"  Telegram: {what} не отправлено — выключено ({var})"))
     # not_configured — Telegram не настроен вовсе, об этом и так сказано в баннере
@@ -370,9 +370,10 @@ def telegram_sent(kind, result):
 def telegram_changed(ok, error):
     if ok:
         queued = notify.pending()
-        log(f"{OK} Telegram снова доступен" + (f", отправляю отложенные уведомления: {queued}" if queued else ""))
+        log(f"{OK} Telegram снова работает" + (f", отправляю отложенные уведомления: {queued}" if queued else ""))
     else:
-        log(f"{FAIL} {red('Telegram недоступен')}: {error}")
+        log(f"{FAIL} {red('Telegram: уведомления не доставляются')}: {error}")
+        log("  причина — сеть/прокси, токен бота или чат (бот заблокирован, не нажат /start)")
         log("  уведомления будут отложены и отправлены, когда связь восстановится")
 
 
@@ -392,7 +393,7 @@ def main() -> None:
             notify.send("startup", "✅ <b>PICOOC → Garmin: связь с Telegram работает</b>\n"
                                    f"Уведомления доставляются {notify.route()}.")
         elif notify.ENABLED["startup"]:
-            log(gray("  Telegram: уведомление о запуске не отправлено — Telegram недоступен"))
+            log(gray("  Telegram: уведомление о запуске не отправлено — Telegram не отвечает (см. баннер)"))
     log(f"{OK} жду письма от PICOOC")
     mail_down = False
     while True:

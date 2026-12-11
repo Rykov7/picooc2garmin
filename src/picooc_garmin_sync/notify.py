@@ -102,7 +102,7 @@ _MAX_PENDING = 20
 
 # watcher подставляет сюда функции логирования
 on_change = lambda ok, error: None          # доступность Telegram изменилась
-on_send = lambda kind, result: None         # судьба уведомления: sent / queued / disabled / not_configured
+on_send = lambda kind, result, to=None: None  # судьба уведомления: sent / queued / disabled / not_configured
 
 
 def _set_available(ok: bool, error: Exception | None = None) -> None:
@@ -165,15 +165,18 @@ def send(kind: str, text_html: str) -> None:
         on_send(kind, "disabled")
         return
     try:
-        _api("sendMessage", chat_id=_chat_id(), text=text_html, parse_mode="HTML",
-             disable_web_page_preview="true")
+        msg = _api("sendMessage", chat_id=_chat_id(), text=text_html, parse_mode="HTML",
+                   disable_web_page_preview="true")
     except Exception as e:
         if len(_pending) < _MAX_PENDING:
             _pending.append(text_html)
-        on_send(kind, "queued")
+        on_send(kind, "queued", str(e))
         _set_available(False, e)
     else:
-        on_send(kind, "sent")
+        # Telegram вернул сообщение — значит, оно доставлено в чат этого пользователя
+        chat = (msg or {}).get("chat") or {}
+        to = ("@" + chat["username"]) if chat.get("username") else (chat.get("first_name") or chat.get("id"))
+        on_send(kind, "sent", to)
         _set_available(True)
 
 
