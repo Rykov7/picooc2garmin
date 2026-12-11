@@ -19,7 +19,7 @@ except Exception:
                  prompt_mfa=lambda: input("MFA code: "))
     api.login(tokens)
 
-t = pd.to_datetime(pd.read_excel(bp_file, engine="openpyxl")["time"])
+t = pd.to_datetime(pd.read_excel(bp_file, engine="openpyxl").iloc[:, 0])
 start, end = t.min().normalize() - pd.Timedelta(days=1), t.max().normalize() + pd.Timedelta(days=1)
 n = 0
 s = start

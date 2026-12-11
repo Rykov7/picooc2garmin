@@ -7,21 +7,26 @@
   POLL_SECONDS              — период опроса, по умолчанию 300
   TZ                        — часовой пояс логов, по умолчанию Europe/Moscow
   GARMIN_TOKENS             — папка с токенами Garmin (по умолчанию /tokens)
+  KEEP_EMAILS               — сколько последних писем каждого типа хранить (по умолчанию 10, 0 — все)
   NO_COLOR                  — если задана, логи без цвета
+  TELEGRAM_*, NOTIFY_*      — уведомления, см. notify.py
 
 Берутся только непрочитанные письма от PICOOC_FROM. Успешно обработанное письмо
-помечается прочитанным. Если синхронизация не удалась, письмо остаётся непрочитанным
-(это видно в почтовом клиенте) и повторно пробуется только после перезапуска
-контейнера — чтобы не долбить Garmin каждые 5 минут. Подробности — в логах.
+помечается прочитанным. Из обработанных писем хранятся последние KEEP_EMAILS каждого
+типа (вес/давление), более старые удаляются — выгрузка Picooc всегда содержит всю историю.
+Если синхронизация не удалась, письмо остаётся непрочитанным и повторно пробуется
+только после перезапуска контейнера — чтобы не долбить Garmin каждые 5 минут.
 """
 import datetime as dt
-import email, imaplib, os, pathlib, signal, subprocess, sys, tempfile, time
+import email, imaplib, os, pathlib, signal, sys, tempfile, time
 from email.header import decode_header, make_header
 from email.utils import parseaddr
 from zoneinfo import ZoneInfo
 
 from . import __version__
+from . import notify
 from .garmin import connect
+from .sync import LABEL, describe, load_exports, local, plan, upload
 
 HOST = os.environ.get("IMAP_HOST", "imap.mail.ru")
 USER = os.environ["IMAP_USER"]
@@ -32,7 +37,10 @@ POLL = int(os.environ.get("POLL_SECONDS", "300"))
 TZ_NAME = os.environ.get("TZ") or "Europe/Moscow"
 TZ = ZoneInfo(TZ_NAME)
 VERSION = (os.environ.get("APP_VERSION") or __version__)[:7]
-FAILED = set()   # Message-ID писем с ошибкой — до перезапуска не повторяем
+KEEP = int(os.environ.get("KEEP_EMAILS") or 10)
+GARMIN_CHECK_EVERY = dt.timedelta(hours=24)
+LOGIN_CMD = "docker exec -it picooc-sync picooc-garmin-login"
+FAILED = set()   # UID писем с ошибкой — до перезапуска не повторяем
 
 # ---------- оформление ----------
 COLOR = not os.environ.get("NO_COLOR")
@@ -84,11 +92,11 @@ def check_mail():
 def check_garmin():
     """Возвращает строки про аккаунт и последние данные в Garmin."""
     try:
-        api = connect(interactive=False)
+        api = garmin(quiet=True)
     except Exception as e:
         return [f"{FAIL} {red('вход не выполнен')}",
                 red(f"{type(e).__name__}: {e}"),
-                yell("выполните: docker exec -it picooc-sync picooc-garmin-login, затем перезапустите контейнер")]
+                yell(f"выполните: {LOGIN_CMD}")]
 
     name = api.get_full_name() or "?"
     lines = [f"{OK} {green('вход выполнен')}: {bold(name)}"]
@@ -149,10 +157,21 @@ def banner():
         ("Отправитель", ", ".join(ALLOWED)),
         ("Опрос", f"каждые {POLL // 60} мин" if POLL % 60 == 0 else f"каждые {POLL} с"),
     ]
-    garmin = check_garmin()
+    g_lines = check_garmin()
     rows.append(("", ""))
-    rows.append(("Garmin", garmin[0]))
-    rows += [("", line) for line in garmin[1:]]
+    rows.append(("Garmin", g_lines[0]))
+    rows += [("", line) for line in g_lines[1:]]
+
+    ok, info = notify.status()
+    rows.append(("", ""))
+    if notify.configured():
+        rows.append(("Telegram", f"{OK if ok else FAIL} {green(info) if ok else red(info)}"))
+        on = [notify.TITLES[k] for k, v in notify.ENABLED.items() if v]
+        rows.append(("", gray("уведомления: " + (", ".join(on) if on else "все выключены"))))
+    else:
+        rows.append(("Telegram", gray("не настроен — уведомления выключены")))
+    rows.append(("", gray(f"письма с выгрузками: храню последние {KEEP} каждого типа" if KEEP else
+                          "письма с выгрузками: храню все")))
 
     width = max(len(k) for k, _ in rows) + 2
     for k, v in rows:
@@ -162,12 +181,42 @@ def banner():
     print(flush=True)
 
 
+# ---------- Garmin ----------
+garmin_ok = None          # None — ещё не проверяли
+garmin_checked = None
+
+
+def garmin(quiet=False):
+    """Вход в Garmin. При первой неудаче — уведомление, при восстановлении — строка в лог."""
+    global garmin_ok, garmin_checked
+    garmin_checked = now()
+    try:
+        api = connect(interactive=False)
+    except Exception as e:
+        if garmin_ok is not False:
+            if not quiet:
+                log(f"{FAIL} {red('Garmin: вход не выполнен')}: {e}")
+                log(f"  выполните: {LOGIN_CMD}")
+            notify.send("garmin_auth",
+                        "⚠️ <b>Garmin: нужен повторный вход</b>\n"
+                        "Сессия Garmin истекла — новые измерения не загружаются.\n\n"
+                        "Выполните на сервере:\n"
+                        f"<code>{notify.esc(LOGIN_CMD)}</code>\n\n"
+                        f"<i>{notify.esc(e)}</i>")
+        garmin_ok = False
+        raise
+    if garmin_ok is False and not quiet:
+        log(f"{OK} Garmin: вход снова работает")
+    garmin_ok = True
+    return api
+
+
 # ---------- почта ----------
-def criteria():
-    crit = ["UNSEEN"]
+def criteria(*extra):
+    crit = list(extra)
     if len(ALLOWED) == 1:
         crit += ["FROM", f'"{ALLOWED[0]}"']   # фильтр на стороне почтового сервера
-    return crit
+    return crit or ["ALL"]
 
 
 def allowed(sender):
@@ -180,62 +229,119 @@ def text(h):
     return str(make_header(decode_header(h or "")))
 
 
-def xlsx_attachments(msg, folder):
-    """Сохраняет вложения-таблицы (xlsx, в т.ч. с расширением .csv) и возвращает пути."""
+def fetch(imap, uid):
+    _, data = imap.uid("FETCH", uid, "(BODY.PEEK[])")
+    return email.message_from_bytes(data[0][1])
+
+
+def attachments(msg, folder):
+    """Сохраняет вложения-таблицы (xlsx, в т.ч. с расширением .csv) и возвращает пути.
+    Имена файлов зависят от языка приложения, тип определяется потом по содержимому."""
     paths = []
     for i, part in enumerate(msg.walk()):
         if part.get_content_maintype() == "multipart":
             continue
-        name = text(part.get_filename())
         data = part.get_payload(decode=True)
-        if not name or not data or not data.startswith(b"PK"):  # xlsx = zip-архив
+        if not data or not data.startswith(b"PK"):  # xlsx = zip-архив
             continue
-        safe = "".join(ch for ch in name if ch.isalnum() or ch in " ._-") or f"file{i}.xlsx"
-        p = pathlib.Path(folder) / f"{i}_{safe}"
+        p = pathlib.Path(folder) / f"{i}.xlsx"
         p.write_bytes(data)
         paths.append(p)
     return paths
 
 
-def process(imap, num):
-    _, data = imap.fetch(num, "(BODY.PEEK[])")
-    msg = email.message_from_bytes(data[0][1])
-    sender, subject = text(msg["From"]), text(msg["Subject"])
-    mid = msg["Message-ID"] or f"{sender}|{subject}|{msg['Date']}"
-    if mid in FAILED or not allowed(sender):
-        return  # чужие письма не трогаем вообще
-    ok, out = False, []
+def exports_of(msg):
     with tempfile.TemporaryDirectory() as tmp:
-        files = xlsx_attachments(msg, tmp)
-        if not files:
-            out = ["в письме нет вложений-таблиц"]
-        else:
-            r = subprocess.run([sys.executable, "-u", "-m", "picooc_garmin_sync.sync", *map(str, files), "--yes", "--quiet"],
-                               stdin=subprocess.DEVNULL, capture_output=True, text=True)
-            out = [l for l in (r.stdout + r.stderr).splitlines() if l.strip()]
-            ok = r.returncode == 0
-    if ok:
-        imap.store(num, "+FLAGS", "\\Seen")
-        uploaded = [l.strip() for l in out if l.strip().startswith("✓")]
-        if uploaded:  # молчим, если в выгрузке не было ничего нового
-            log(f"{bold('Загружено в Garmin')}  {gray('из письма от ' + parseaddr(sender)[1])}")
-            for line in uploaded:
-                log("  " + green("✓") + line[1:])
-    else:
-        FAILED.add(mid)
+        return load_exports(attachments(msg, tmp))[0]
+
+
+def records(n):
+    form = ("запись" if n % 10 == 1 and n % 100 != 11 else
+            "записи" if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else "записей")
+    return f"{n} {form}"
+
+
+def notify_uploaded(kind, rows):
+    icon = {"weight": "⚖️", "bp": "🩺"}[kind]
+    title = {"weight": "Новые взвешивания в Garmin", "bp": "Новые замеры давления в Garmin"}[kind]
+    lines = [f"{icon} <b>{title}</b>"]
+    for when, what in rows[:15]:
+        lines.append(f"{notify.esc(when)} — <b>{notify.esc(what)}</b>")
+    if len(rows) > 15:
+        lines.append(f"<i>…и ещё {len(rows) - 15}</i>")
+    notify.send(kind, "\n".join(lines))
+
+
+def process(imap, uid):
+    msg = fetch(imap, uid)
+    sender, subject = text(msg["From"]), text(msg["Subject"])
+    if uid in FAILED or not allowed(sender):
+        return  # чужие письма не трогаем вообще
+    try:
+        exports = exports_of(msg)
+        if not exports:
+            raise ValueError("в письме нет выгрузок Picooc (вес или давление)")
+        api = garmin()
+        todo = plan(api, exports)
+        uploaded = {}
+        for kind, df in todo.items():
+            for _, r in df.iterrows():
+                upload(api, kind, r)
+                uploaded.setdefault(kind, []).append((local(r.utc), describe(kind, r)))
+    except Exception as e:
+        FAILED.add(uid)
         log(f"{FAIL} {red('ошибка обработки письма')} от {parseaddr(sender)[1]} — {subject}")
-        for line in out:
-            log("  " + gray("│"), line)
+        log("  " + gray("│"), f"{type(e).__name__}: {e}")
         log("  письмо оставлено непрочитанным, повтор после перезапуска контейнера")
+        if garmin_ok is not False:  # о разлогине уже сообщили отдельным уведомлением
+            notify.send("errors", "❗ <b>Не удалось обработать письмо Picooc</b>\n"
+                                  f"<code>{notify.esc(type(e).__name__)}: {notify.esc(e)}</code>\n"
+                                  "Письмо оставлено непрочитанным.")
+        return
+
+    imap.uid("STORE", uid, "+FLAGS", "\\Seen")
+    if uploaded:  # молчим, если в выгрузке не было ничего нового
+        counts = ", ".join(f"{LABEL[k].lower()} — {records(len(df))}" for k, df in exports.items())
+        log(f"{bold('Загружено в Garmin')}  {gray('выгрузка: ' + counts)}")
+        for kind, rows in uploaded.items():
+            for when, what in rows:
+                log(f"  {OK} {LABEL[kind].lower()} {when}  {what}")
+            notify_uploaded(kind, rows)
+    if KEEP:
+        delete_older(imap)
+
+
+def delete_older(imap):
+    """Оставляет последние KEEP обработанных писем каждого типа, более старые удаляет.
+    Письмо с весом и давлением удаляется, только когда лишнее по обоим типам."""
+    _, data = imap.uid("SEARCH", None, *criteria("SEEN"))
+    kept = {"weight": 0, "bp": 0}
+    removed = 0
+    for uid in sorted(data[0].split(), key=int, reverse=True):  # от новых к старым
+        msg = fetch(imap, uid)
+        if not allowed(text(msg["From"])):
+            continue
+        kinds = set(exports_of(msg))
+        if not kinds:
+            continue
+        if all(kept[k] >= KEEP for k in kinds):
+            imap.uid("STORE", uid, "+FLAGS", "\\Deleted")
+            removed += 1
+        else:
+            for k in kinds:
+                kept[k] += 1
+    if removed:
+        imap.expunge()
+        log(gray(f"  удалено старых писем с выгрузками: {removed}"))
 
 
 def poll():
     with imaplib.IMAP4_SSL(HOST) as imap:
         imap.login(USER, PASSWORD)
         imap.select("INBOX")
-        _, data = imap.search(None, *criteria())
-        for num in data[0].split():
-            process(imap, num)
+        _, data = imap.uid("SEARCH", None, *criteria("UNSEEN"))
+        for uid in data[0].split():
+            process(imap, uid)
 
 
 def main() -> None:
@@ -255,7 +361,16 @@ def main() -> None:
         except Exception as e:
             if not mail_down:  # пишем только при смене состояния, а не каждые POLL секунд
                 log(f"{FAIL} {red('почта недоступна')}: {e!r}")
+                notify.send("errors", "📭 <b>Почта недоступна</b>\n"
+                                      f"<code>{notify.esc(e)}</code>\n"
+                                      "Выгрузки Picooc не читаются, пока почта не заработает.")
                 mail_down = True
+        # раз в сутки проверяем сессию Garmin, чтобы узнать о разлогине заранее
+        if garmin_checked is None or now() - garmin_checked >= GARMIN_CHECK_EVERY:
+            try:
+                garmin()
+            except Exception:
+                pass
         time.sleep(POLL)
 
 

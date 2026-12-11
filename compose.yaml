@@ -10,7 +10,15 @@ services:
       PICOOC_FROM: ${PICOOC_FROM:-service_int@picooc.com}   # Picooc sender
       IMAP_HOST: ${IMAP_HOST:-imap.mail.ru}
       POLL_SECONDS: ${POLL_SECONDS:-300}
+      KEEP_EMAILS: ${KEEP_EMAILS:-10}          # processed exports kept per type, 0 = keep all
       TZ: ${TZ:-Europe/Moscow}                 # time zone for logs and blood pressure
+      # Telegram notifications (optional)
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT: ${TELEGRAM_CHAT:-}        # chat id or @username
+      NOTIFY_GARMIN_AUTH: ${NOTIFY_GARMIN_AUTH:-true}
+      NOTIFY_ERRORS: ${NOTIFY_ERRORS:-true}
+      NOTIFY_WEIGHT: ${NOTIFY_WEIGHT:-false}
+      NOTIFY_BP: ${NOTIFY_BP:-false}
     volumes:
       - garmin_tokens:/tokens                  # Garmin session
 

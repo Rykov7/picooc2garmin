@@ -18,7 +18,7 @@ apply = "--apply" in sys.argv
 
 def picooc_times(path):
     # Picooc отдаёт xlsx, даже если файл называется .csv
-    return pd.to_datetime(pd.read_excel(path, engine="openpyxl")["time"])
+    return pd.to_datetime(pd.read_excel(path, engine="openpyxl").iloc[:, 0])
 
 tokens = str(pathlib.Path("~/.garminconnect").expanduser())
 try:

@@ -25,8 +25,10 @@ One tap in the Picooc app, and the data shows up in Garmin as if you owned a Gar
   - [Docker Compose](#docker-compose)
   - [Garmin sign-in](#garmin-sign-in)
 - [Configuration](#configuration)
+- [Notifications](#notifications)
 - [Good to know](#good-to-know)
 - [Run locally on Windows](#run-locally-on-windows)
+- [Tools](#tools)
 
 ## What it does
 
@@ -97,7 +99,7 @@ docker exec -it picooc-sync picooc-garmin-login
 
 Enter your Garmin e-mail, password and the code Garmin e-mails you.
 The code often doesn't arrive the first time: press **Enter** on an empty line to request a new one. You can also request it by signing in at connect.garmin.com in a private browser tab — that code works here too.
-The password is not stored — only the session tokens, in the `garmin_tokens` volume. They last for months; when they expire, run `picooc-garmin-login` again and restart the container.
+The password is not stored — only the session tokens, in the `garmin_tokens` volume. They last for months; when they expire, run `picooc-garmin-login` again — the bot picks up the new session by itself.
 
 ## Configuration
 
@@ -109,11 +111,32 @@ The password is not stored — only the session tokens, in the `garmin_tokens` v
 | `IMAP_HOST` | | IMAP server, default `imap.mail.ru` (`imap.gmail.com`, `imap.yandex.ru`, …) |
 | `POLL_SECONDS` | | Mailbox check interval, default `300` |
 | `TZ` | | Time zone for logs and blood pressure times, default `Europe/Moscow` |
+| `KEEP_EMAILS` | | Processed export e-mails kept per type (weight / blood pressure), older ones are deleted. Default `10`, `0` keeps all |
+
+## Notifications
+
+Optional Telegram alerts from **your own** bot.
+
+1. Create a bot with [@BotFather](https://t.me/BotFather) (`/newbot`) and copy its token.
+2. Open your bot in Telegram and send it `/start` — bots can only message people who have started them.
+3. Set the variables and redeploy:
+
+| Variable | Default | When it fires |
+|---|:---:|---|
+| `TELEGRAM_BOT_TOKEN` | — | Bot token from BotFather |
+| `TELEGRAM_CHAT` | — | Your `@username` or numeric chat id |
+| `NOTIFY_GARMIN_AUTH` | `true` | Garmin session expired — the message contains the command to sign in again |
+| `NOTIFY_ERRORS` | `true` | Mailbox unavailable, or an export e-mail couldn't be processed |
+| `NOTIFY_WEIGHT` | `false` | New weigh-ins were uploaded (date, weight, body fat) |
+| `NOTIFY_BP` | `false` | New blood pressure readings were uploaded |
+
+The startup log shows whether Telegram is connected and which notifications are on.
+The Garmin session is checked once a day, so an expired login is reported before you need it.
 
 ## Good to know
 
-- ✅ **Nothing is deleted or overwritten** — only missing measurements are added (matched by time ±2 min).
-- 📬 A processed e-mail is marked as read. If something fails, it stays **unread**; details are in the container logs.
+- ✅ **Nothing is deleted or overwritten in Garmin** — only missing measurements are added (matched by time ±2 min).
+- 📬 A processed e-mail is marked as read; the last `KEEP_EMAILS` exports of each type are kept, older ones deleted (every export contains the full history). If something fails, the e-mail stays **unread**; details are in the container logs.
 - 📝 The log stays quiet: a startup summary (mailbox, Garmin account, latest data), then only uploaded measurements and errors.
 - 🕗 Picooc exports **weight** times in UTC+8 and **blood pressure** in local time — both are converted to real time.
 - 🚫 **Metabolic age** and **muscle %** are not uploaded: Garmin web shows metabolic age as garbage, and Picooc's muscle % is closer to lean mass than to skeletal muscle.
@@ -123,4 +146,14 @@ The password is not stored — only the session tokens, in the `garmin_tokens` v
 
 No server? The same sync can be run by hand on exported files — see [`windows/`](windows/README.md).
 
-<sub>`tools/` holds one-off scripts used for the initial history import. They **delete** data — read them before running.</sub>
+## Tools
+
+One-off scripts in [`tools/`](tools/) for fixing history in Garmin. They **delete data** — use with care.
+Run them locally (see [`windows/`](windows/README.md) for the setup), they sign in with your own Garmin session.
+
+| Script | What it deletes |
+|---|---|
+| `tools/fix_garmin_weights.py <weight export> <bp export>` | All Garmin weigh-ins on the days present in the weight export, and all blood pressure readings in the export's date range |
+| `tools/fix_bp.py <bp export>` | All Garmin blood pressure readings in the export's date range |
+
+Without `--apply` they only print what would be deleted. Afterwards run the sync again to re-upload clean data.

@@ -5,7 +5,6 @@ Picooc, которых там ещё нет. Ничего не удаляет и
     picooc-to-garmin файл1 файл2      # или укажите файлы явно
     picooc-to-garmin --dry-run        # только показать, что будет загружено
     picooc-to-garmin --yes            # без вопроса «Загрузить?»
-    picooc-to-garmin --quiet          # печатать только загруженные измерения (для бота)
 
 Время веса Picooc выгружает по UTC+8 (Китай), а давления — по местному времени
 телефона (TZ); оба переводятся в реальное. Совпадение с записью в Garmin — по
@@ -136,63 +135,41 @@ def existing_bp(api, df):
     return out
 
 
-
-def main(argv=None) -> None:
-    argv = sys.argv[1:] if argv is None else argv
-    args = [a for a in argv if not a.startswith("--")]
-    dry = "--dry-run" in argv
-    yes = "--yes" in argv
-    quiet = "--quiet" in argv   # для бота: печатать только загруженные измерения
-    say = (lambda *a, **k: None) if quiet else print
-
-    paths = [pathlib.Path(a) for a in args] or find_in_downloads()
-    if not paths:
-        sys.exit(f"Не нашёл выгрузок Picooc в {DOWNLOADS}. Укажите файлы явно.")
-
-    weight_df = bp_df = None
+# ---------- API для бота и CLI ----------
+def load_exports(paths):
+    """Читает файлы. Возвращает {'weight': df, 'bp': df} (только распознанные) и список пропущенных."""
+    found, skipped = {}, []
     for p in paths:
         kind, df = read_export(p)
         if kind is None:
-            say(f"Пропускаю {p.name}: не похоже на выгрузку Picooc")
+            skipped.append(p)
             continue
         tz = WEIGHT_TZ if kind == "weight" else BP_TZ
-        df["utc"] = pd.to_datetime(df["time"]).dt.tz_localize(tz, ambiguous="NaT", nonexistent="shift_forward").dt.tz_convert("UTC")
-        if kind == "weight":
-            weight_df = df
-            say(f"Вес:      {p.name} — {len(df)} измерений")
-        else:
-            bp_df = df
-            say(f"Давление: {p.name} — {len(df)} измерений")
-    if weight_df is None and bp_df is None:
-        sys.exit("В файлах нет выгрузок Picooc (вес или давление) — формат не распознан.")
+        df["utc"] = (pd.to_datetime(df["time"])
+                     .dt.tz_localize(tz, ambiguous="NaT", nonexistent="shift_forward").dt.tz_convert("UTC"))
+        found[kind] = df
+    return found, skipped
 
-    try:
-        api = connect()
-    except Exception as e:
-        sys.exit(f"Нет рабочих токенов Garmin ({e}). Выполните вход: picooc-garmin-login")
 
-    todo_w = missing(weight_df, existing_weights(api, weight_df)) if weight_df is not None else None
-    todo_bp = missing(bp_df, existing_bp(api, bp_df)) if bp_df is not None else None
+def plan(api, exports):
+    """Какие измерения из выгрузок ещё не в Garmin: {'weight': df, 'bp': df}."""
+    todo = {}
+    if "weight" in exports:
+        todo["weight"] = missing(exports["weight"], existing_weights(api, exports["weight"]))
+    if "bp" in exports:
+        todo["bp"] = missing(exports["bp"], existing_bp(api, exports["bp"]))
+    return todo
 
-    say()
-    if todo_w is not None:
-        say(f"Вес — новых измерений: {len(todo_w)}")
-        for _, r in todo_w.iterrows():
-            say(f"  {local(r.utc)}  {r['Body weight(kg)']} кг, жир {r['Body fat(%)']}%")
-    if todo_bp is not None:
-        say(f"Давление — новых измерений: {len(todo_bp)}")
-        for _, r in todo_bp.iterrows():
-            say(f"  {local(r.utc)}  {r['Systolic pressure']}/{r['Diastolic pressure']}, пульс {r['Pulse']}")
 
-    total = (0 if todo_w is None else len(todo_w)) + (0 if todo_bp is None else len(todo_bp))
-    if total == 0:
-        say("\nВсё уже в Garmin, загружать нечего."); return
-    if dry:
-        print("\n--dry-run: ничего не загружено."); return
-    if not yes and input("\nЗагрузить в Garmin? [y/N] ").strip().lower() not in ("y", "д", "yes", "да"):
-        print("Отменено."); return
+def describe(kind, r):
+    """Человекочитаемая строка измерения (без даты)."""
+    if kind == "weight":
+        return f"{r['Body weight(kg)']} кг, жир {r['Body fat(%)']}%"
+    return f"{r['Systolic pressure']}/{r['Diastolic pressure']}, пульс {r['Pulse']}"
 
-    for _, r in (todo_w if todo_w is not None else pd.DataFrame()).iterrows():
+
+def upload(api, kind, r):
+    if kind == "weight":
         api.add_body_composition(
             timestamp=r.utc.isoformat(),
             weight=float(r["Body weight(kg)"]),
@@ -203,10 +180,7 @@ def main(argv=None) -> None:
             visceral_fat_rating=float(r["Visceral fat index"]),
             bmi=float(r["BMI"]),
         )
-        print(f"  ✓ вес {local(r.utc)}  {r['Body weight(kg)']} кг, жир {r['Body fat(%)']}%")
-        time.sleep(0.5)
-
-    for _, r in (todo_bp if todo_bp is not None else pd.DataFrame()).iterrows():
+    else:
         api.set_blood_pressure(
             systolic=int(r["Systolic pressure"]),
             diastolic=int(r["Diastolic pressure"]),
@@ -214,10 +188,54 @@ def main(argv=None) -> None:
             timestamp=r.utc.tz_convert(LOCAL_TZ).isoformat(),
             notes="",
         )
-        print(f"  ✓ давление {local(r.utc)}  {r['Systolic pressure']}/{r['Diastolic pressure']}, пульс {r['Pulse']}")
-        time.sleep(0.5)
+    time.sleep(0.5)
 
-    say("\nГотово.")
+
+LABEL = {"weight": "Вес", "bp": "Давление"}
+
+
+# ---------- CLI ----------
+def main(argv=None) -> None:
+    argv = sys.argv[1:] if argv is None else argv
+    args = [a for a in argv if not a.startswith("--")]
+    dry, yes = "--dry-run" in argv, "--yes" in argv
+
+    paths = [pathlib.Path(a) for a in args] or find_in_downloads()
+    if not paths:
+        sys.exit(f"Не нашёл выгрузок Picooc в {DOWNLOADS}. Укажите файлы явно.")
+    exports, skipped = load_exports(paths)
+    for p in skipped:
+        print(f"Пропускаю {p.name}: не похоже на выгрузку Picooc")
+    if not exports:
+        sys.exit("В файлах нет выгрузок Picooc (вес или давление) — формат не распознан.")
+    for kind, df in exports.items():
+        print(f"{LABEL[kind] + ':':10}{len(df)} измерений")
+
+    try:
+        api = connect()
+    except Exception as e:
+        sys.exit(f"Нет рабочих токенов Garmin ({e}). Выполните вход: picooc-garmin-login")
+
+    todo = plan(api, exports)
+    print()
+    for kind, df in todo.items():
+        print(f"{LABEL[kind]} — новых измерений: {len(df)}")
+        for _, r in df.iterrows():
+            print(f"  {local(r.utc)}  {describe(kind, r)}")
+    if not sum(len(df) for df in todo.values()):
+        print("\nВсё уже в Garmin, загружать нечего.")
+        return
+    if dry:
+        print("\n--dry-run: ничего не загружено.")
+        return
+    if not yes and input("\nЗагрузить в Garmin? [y/N] ").strip().lower() not in ("y", "д", "yes", "да"):
+        print("Отменено.")
+        return
+    for kind, df in todo.items():
+        for _, r in df.iterrows():
+            upload(api, kind, r)
+            print(f"  ✓ {LABEL[kind].lower()} {local(r.utc)}  {describe(kind, r)}")
+    print("\nГотово.")
 
 
 if __name__ == "__main__":

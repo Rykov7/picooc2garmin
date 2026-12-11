@@ -10,11 +10,12 @@ Installable package `src/picooc_garmin_sync/`, console scripts declared in `pypr
 |---|---|---|
 | `picooc-garmin-sync` | `watcher.py` | Mail bot, container `ENTRYPOINT`: banner, IMAP polling, sync per e-mail |
 | `picooc-garmin-login` | `login.py` | Interactive Garmin sign-in, tokens → `$GARMIN_TOKENS` |
-| `picooc-to-garmin` | `sync.py` | The sync itself. Flags: `--dry-run`, `--yes`, `--quiet` (print only uploaded rows; the bot relies on lines starting with `✓`) |
+| `picooc-to-garmin` | `sync.py` | Manual sync CLI. Flags: `--dry-run`, `--yes` |
 
 - `garmin.py` — shared login (tokens first, interactive fallback only with a TTY).
-- The bot runs the sync as a subprocess (`python -m picooc_garmin_sync.sync`).
-- `windows/` — niche manual-run option (bat + README). `tools/` — one-off **destructive** cleanup scripts from the initial import; not in the image.
+- `sync.py` also exposes the library API the bot uses in-process: `load_exports`, `plan`, `upload`, `describe`.
+- `notify.py` — Telegram via Bot API with stdlib `urllib` (no extra dependency). Each user uses **their own bot** (a shared bot would mean sharing its token). `TELEGRAM_CHAT` may be a username: resolved through `getUpdates` after the user sends `/start`, cached in `$GARMIN_TOKENS/telegram_chat.json`. Telegram failures must never crash the bot.
+- `windows/` — niche manual-run option (bat + README). `tools/` — one-off **destructive** Garmin cleanup scripts, documented in README → Tools; not in the image.
 
 ## Picooc data quirks (verified against real data)
 
@@ -34,10 +35,17 @@ Installable package `src/picooc_garmin_sync/`, console scripts declared in `pypr
 - FIT/weigh-in uploads **never replace** existing entries — re-uploading creates duplicates. Dedup is ours: match by timestamp ±2 min before uploading. Never add delete logic to the bot.
 - `get_weigh_ins` range works in ≤365-day chunks, blood pressure in 90-day chunks.
 
+## Notifications & mailbox
+
+- Kinds and defaults: `NOTIFY_GARMIN_AUTH` on, `NOTIFY_ERRORS` on, `NOTIFY_WEIGHT` off, `NOTIFY_BP` off. Each fires once per state change, never per poll.
+- Garmin session is checked daily (every poll while logged out). On recovery `FAILED` is cleared so e-mails that failed because of the logout are retried without a restart.
+- Mailbox cleanup: after processing, keep the newest `KEEP_EMAILS` (default 10) **seen** export e-mails per kind; an e-mail with both kinds is deleted only when surplus for both. Deleting e-mails is fine — deleting Garmin data from the bot is not.
+- IMAP uses UIDs (`imap.uid(...)`), not sequence numbers — required once messages get expunged.
+
 ## Logging contract
 
 - Startup: banner with mailbox + Garmin login status (green/red with the error text) and latest weight/BP.
-- After that the log stays quiet: only uploaded measurements, processing errors, and mail outage/recovery (once per state change). No per-poll lines.
+- After that the log stays quiet: uploads (with total rows per export as diagnostics), deleted old e-mails, processing errors, mail/Garmin outage and recovery (once per state change). No per-poll lines.
 - Timestamps in local time (`TZ`). Container runs as PID 1 — keep the SIGTERM handler.
 
 ## Build & release
@@ -54,4 +62,4 @@ Installable package `src/picooc_garmin_sync/`, console scripts declared in `pypr
 
 ## Testing
 
-No test suite. Install the package into a venv (`pip install -r requirements/requirements.txt && pip install --no-deps .`), put a stub `garminconnect` module on `PYTHONPATH` (fake `Garmin` with `login`, `get_full_name`, `get_latest_weight`, `get_weigh_ins`, `get_blood_pressure`, `add_body_composition`, `set_blood_pressure`) and use a real Picooc export: run `picooc-to-garmin --dry-run`, and call `watcher.process()` with a fake IMAP object.
+No test suite. Install the package into a venv (`pip install -r requirements/requirements.txt && pip install --no-deps .`), put a stub `garminconnect` module on `PYTHONPATH` (fake `Garmin` with `login`, `get_full_name`, `get_latest_weight`, `get_weigh_ins`, `get_blood_pressure`, `add_body_composition`, `set_blood_pressure`) and use a real Picooc export: run `picooc-to-garmin --dry-run`, call `watcher.process(imap, uid)` / `watcher.delete_older(imap)` with a fake IMAP object implementing `uid('FETCH'|'STORE'|'SEARCH')` and `expunge()`, and replace `notify._api` with a fake to capture Telegram messages.
