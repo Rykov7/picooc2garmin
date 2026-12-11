@@ -120,10 +120,36 @@ Optional Telegram alerts from **your own** bot.
 |---|:---:|---|
 | `TELEGRAM_BOT_TOKEN` | — | Bot token from BotFather |
 | `TELEGRAM_CHAT` | — | Your `@username` or numeric chat id |
+| `TELEGRAM_API_URL` | `https://api.telegram.org` | Bot API address. Set it to your own reverse proxy if Telegram is blocked from the server (see below) |
 | `NOTIFY_GARMIN_AUTH` | `true` | Garmin session expired — the message contains the command to sign in again |
 | `NOTIFY_ERRORS` | `true` | Mailbox unavailable, or an export e-mail couldn't be processed |
 | `NOTIFY_WEIGHT` | `false` | New weigh-ins were uploaded (date, weight, body fat) |
 | `NOTIFY_BP` | `false` | New blood pressure readings were uploaded |
+
+<details>
+<summary>Telegram blocked on your server? Proxy it through another one</summary>
+
+On a server where Telegram is reachable, add an nginx reverse proxy (then `certbot --nginx -d tg.example.com`) and set `TELEGRAM_API_URL=https://tg.example.com`:
+
+```nginx
+server {
+    server_name tg.example.com;
+    access_log off;                      # the bot token is part of the URL
+
+    location / {
+        allow 203.0.113.10;              # your bot server's IP
+        deny all;
+        proxy_pass https://api.telegram.org;
+        proxy_ssl_server_name on;
+        proxy_set_header Host api.telegram.org;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+    }
+}
+```
+
+Check from the bot server: `curl -s https://tg.example.com/bot<TOKEN>/getMe; echo` → `{"ok":true,...}`.
+</details>
 
 The startup log shows whether Telegram is connected and which notifications are on.
 The Garmin session is checked once a day, so an expired login is reported before you need it.

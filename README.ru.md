@@ -120,10 +120,36 @@ docker exec -it picooc-sync picooc-garmin-login
 |---|:---:|---|
 | `TELEGRAM_BOT_TOKEN` | — | Токен бота от BotFather |
 | `TELEGRAM_CHAT` | — | Ваш `@username` или числовой chat id |
+| `TELEGRAM_API_URL` | `https://api.telegram.org` | Адрес Bot API. Укажите свой обратный прокси, если Telegram заблокирован на сервере (см. ниже) |
 | `NOTIFY_GARMIN_AUTH` | `true` | Сессия Garmin истекла — в сообщении команда для повторного входа |
 | `NOTIFY_ERRORS` | `true` | Почта недоступна или письмо с выгрузкой не удалось обработать |
 | `NOTIFY_WEIGHT` | `false` | Загружены новые взвешивания (дата, вес, % жира) |
 | `NOTIFY_BP` | `false` | Загружены новые замеры давления |
+
+<details>
+<summary>Telegram заблокирован на сервере? Пустите его через другой</summary>
+
+На сервере, откуда Telegram доступен, добавьте обратный прокси в nginx (затем `certbot --nginx -d tg.example.com`) и укажите `TELEGRAM_API_URL=https://tg.example.com`:
+
+```nginx
+server {
+    server_name tg.example.com;
+    access_log off;                      # токен бота — часть адреса
+
+    location / {
+        allow 203.0.113.10;              # IP сервера с ботом
+        deny all;
+        proxy_pass https://api.telegram.org;
+        proxy_ssl_server_name on;
+        proxy_set_header Host api.telegram.org;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+    }
+}
+```
+
+Проверка с сервера бота: `curl -s https://tg.example.com/bot<ТОКЕН>/getMe; echo` → `{"ok":true,...}`.
+</details>
 
 В стартовом логе видно, подключён ли Telegram и какие уведомления включены.
 Сессия Garmin проверяется раз в сутки, так что о разлогине вы узнаете заранее.

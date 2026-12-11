@@ -2,6 +2,8 @@
 
 Переменные окружения:
   TELEGRAM_BOT_TOKEN   — токен вашего бота от @BotFather
+  TELEGRAM_API_URL     — адрес Bot API, по умолчанию https://api.telegram.org. Укажите свой
+                         обратный прокси, если Telegram недоступен с сервера.
   TELEGRAM_CHAT        — куда писать: числовой chat_id или username (@name / name).
                          Username превращается в chat_id через getUpdates — для этого
                          нужно один раз написать боту /start. Найденный id кэшируется.
@@ -18,6 +20,8 @@ import urllib.parse
 import urllib.request
 
 TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+API_URL = (os.environ.get("TELEGRAM_API_URL") or "https://api.telegram.org").strip().rstrip("/")
+PROXIED = API_URL != "https://api.telegram.org"
 CHAT = os.environ.get("TELEGRAM_CHAT", "").strip()
 CACHE = pathlib.Path(os.environ.get("GARMIN_TOKENS") or "~/.garminconnect").expanduser() / "telegram_chat.json"
 
@@ -45,7 +49,7 @@ def configured() -> bool:
 
 def _api(method: str, **params):
     data = urllib.parse.urlencode(params).encode() if params else None
-    req = urllib.request.Request(f"https://api.telegram.org/bot{TOKEN}/{method}", data=data)
+    req = urllib.request.Request(f"{API_URL}/bot{TOKEN}/{method}", data=data)
     with urllib.request.urlopen(req, timeout=20) as r:
         body = json.load(r)
     if not body.get("ok"):
@@ -84,7 +88,8 @@ def status() -> tuple[bool, str]:
     try:
         bot = _api("getMe")
         chat = _chat_id()
-        return True, f"@{bot['username']} → {CHAT if not CHAT.lstrip('-').isdigit() else chat}"
+        via = f" (через {urllib.parse.urlsplit(API_URL).netloc})" if PROXIED else ""
+        return True, f"@{bot['username']} → {CHAT if not CHAT.lstrip('-').isdigit() else chat}{via}"
     except Exception as e:
         return False, str(e)
 

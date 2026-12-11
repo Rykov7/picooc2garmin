@@ -15,6 +15,7 @@ services:
       # Telegram notifications (optional)
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_CHAT: ${TELEGRAM_CHAT:-}        # chat id or @username
+      TELEGRAM_API_URL: ${TELEGRAM_API_URL:-}  # your Bot API reverse proxy, if Telegram is blocked
       NOTIFY_GARMIN_AUTH: ${NOTIFY_GARMIN_AUTH:-true}
       NOTIFY_ERRORS: ${NOTIFY_ERRORS:-true}
       NOTIFY_WEIGHT: ${NOTIFY_WEIGHT:-false}
