@@ -163,9 +163,6 @@ def banner():
     rows += [("", line) for line in g_lines[1:]]
 
     ok, info = notify.status()
-    if ok:
-        notify.send("startup", "✅ <b>PICOOC → Garmin: связь с Telegram работает</b>\n"
-                               f"Уведомления доставляются {notify.route()}.")
     rows.append(("", ""))
     if notify.configured():
         rows.append(("Telegram", f"{OK if ok else FAIL} {green(info) if ok else red(info)}"))
@@ -190,23 +187,30 @@ garmin_checked = None
 telegram_checked = None
 
 
+def notify_garmin_auth(error):
+    notify.send("garmin_auth",
+                "⚠️ <b>Garmin: нужен повторный вход</b>\n"
+                "Сессия Garmin недоступна — новые измерения не загружаются.\n\n"
+                "Выполните на сервере:\n"
+                f"<code>{notify.esc(LOGIN_CMD)}</code>\n\n"
+                f"<i>{notify.esc(error)}</i>")
+
+
+garmin_error = None
+
+
 def garmin(quiet=False):
     """Вход в Garmin. При первой неудаче — уведомление, при восстановлении — строка в лог."""
-    global garmin_ok, garmin_checked
+    global garmin_ok, garmin_checked, garmin_error
     garmin_checked = now()
     try:
         api = connect(interactive=False)
     except Exception as e:
-        if garmin_ok is not False:
-            if not quiet:
-                log(f"{FAIL} {red('Garmin: вход не выполнен')}: {e}")
-                log(f"  выполните: {LOGIN_CMD}")
-            notify.send("garmin_auth",
-                        "⚠️ <b>Garmin: нужен повторный вход</b>\n"
-                        "Сессия Garmin истекла — новые измерения не загружаются.\n\n"
-                        "Выполните на сервере:\n"
-                        f"<code>{notify.esc(LOGIN_CMD)}</code>\n\n"
-                        f"<i>{notify.esc(e)}</i>")
+        garmin_error = e
+        if garmin_ok is not False and not quiet:  # в баннере ошибку покажет сам баннер
+            log(f"{FAIL} {red('Garmin: вход не выполнен')}: {e}")
+            log(f"  выполните: {LOGIN_CMD}")
+            notify_garmin_auth(e)
         garmin_ok = False
         raise
     if garmin_ok is False:
@@ -351,6 +355,18 @@ def poll():
             process(imap, uid)
 
 
+def telegram_sent(kind, result):
+    var = notify.VARS.get(kind, kind)
+    what = f"уведомление «{notify.TITLES.get(kind, kind)}»"
+    if result == "sent":
+        log(f"  {OK} Telegram: {what} отправлено {gray(f'({var}=on)')}")
+    elif result == "queued":
+        log(f"  {WARN} Telegram: {what} не доставлено, отправлю, когда связь восстановится")
+    elif result == "disabled":
+        log(gray(f"  Telegram: {what} не отправлено — выключено ({var})"))
+    # not_configured — Telegram не настроен вовсе, об этом и так сказано в баннере
+
+
 def telegram_changed(ok, error):
     if ok:
         queued = notify.pending()
@@ -363,11 +379,20 @@ def telegram_changed(ok, error):
 def main() -> None:
     global telegram_checked
     notify.on_change = telegram_changed
+    notify.on_send = telegram_sent
     # В контейнере бот — PID 1, а PID 1 по умолчанию игнорирует SIGTERM: без этого
     # docker stop ждёт 10 с и убивает процесс (exit 137).
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
 
     banner()
+    if garmin_ok is False:
+        notify_garmin_auth(garmin_error)
+    if notify.configured():
+        if notify.available:
+            notify.send("startup", "✅ <b>PICOOC → Garmin: связь с Telegram работает</b>\n"
+                                   f"Уведомления доставляются {notify.route()}.")
+        elif notify.ENABLED["startup"]:
+            log(gray("  Telegram: уведомление о запуске не отправлено — Telegram недоступен"))
     log(f"{OK} жду письма от PICOOC")
     mail_down = False
     while True:

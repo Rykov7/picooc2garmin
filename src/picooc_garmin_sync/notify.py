@@ -44,6 +44,8 @@ ENABLED = {
     "bp": flag("NOTIFY_BP", False),
     "startup": flag("NOTIFY_STARTUP", False),
 }
+VARS = {"garmin_auth": "NOTIFY_GARMIN_AUTH", "errors": "NOTIFY_ERRORS", "weight": "NOTIFY_WEIGHT",
+        "bp": "NOTIFY_BP", "startup": "NOTIFY_STARTUP"}
 TITLES = {"garmin_auth": "вход в Garmin", "errors": "ошибки", "weight": "вес", "bp": "давление",
           "startup": "проверка при запуске"}
 
@@ -98,8 +100,9 @@ available = None          # None — ещё не проверяли
 _pending: list[str] = []
 _MAX_PENDING = 20
 
-# watcher подставляет сюда функцию логирования: on_change(ok: bool, error: str | None)
-on_change = lambda ok, error: None
+# watcher подставляет сюда функции логирования
+on_change = lambda ok, error: None          # доступность Telegram изменилась
+on_send = lambda kind, result: None         # судьба уведомления: sent / queued / disabled / not_configured
 
 
 def _set_available(ok: bool, error: Exception | None = None) -> None:
@@ -155,7 +158,11 @@ def check() -> None:
 def send(kind: str, text_html: str) -> None:
     """Отправить уведомление, если этот вид включён. Ошибки Telegram не роняют бота:
     недоставленное сообщение ставится в очередь и уйдёт после восстановления связи."""
-    if not (configured() and ENABLED.get(kind)):
+    if not configured():
+        on_send(kind, "not_configured")
+        return
+    if not ENABLED.get(kind):
+        on_send(kind, "disabled")
         return
     try:
         _api("sendMessage", chat_id=_chat_id(), text=text_html, parse_mode="HTML",
@@ -163,8 +170,10 @@ def send(kind: str, text_html: str) -> None:
     except Exception as e:
         if len(_pending) < _MAX_PENDING:
             _pending.append(text_html)
+        on_send(kind, "queued")
         _set_available(False, e)
     else:
+        on_send(kind, "sent")
         _set_available(True)
 
 

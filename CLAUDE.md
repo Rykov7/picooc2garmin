@@ -48,6 +48,7 @@ Installable package `src/picooc_garmin_sync/`, console scripts declared in `pypr
 ## Logging contract
 
 - Startup: banner with mailbox + Garmin login status (green/red with the error text) and latest weight/BP.
+- Every notification attempt is logged with its variable: sent / queued / disabled (`notify.on_send`). Startup notifications (Garmin auth, startup check) are sent **after** the banner so log lines don't break it.
 - After that the log stays quiet: uploads (with total rows per export as diagnostics), deleted old e-mails, processing errors, mail/Garmin outage and recovery (once per state change). No per-poll lines.
 - Timestamps in local time (`TZ`). Container runs as PID 1 — keep the SIGTERM handler.
 
