@@ -22,10 +22,27 @@ def tokens_path() -> str:
     return os.environ.get("GARMIN_TOKENS") or str(pathlib.Path("~/.garminconnect").expanduser())
 
 
+def check_tokens(tokens: str) -> None:
+    """Понятные ошибки вместо «Username and password are required» от библиотеки."""
+    p = pathlib.Path(tokens)
+    files = [f for f in p.iterdir() if f.name != "telegram_chat.json"] if p.is_dir() else []
+    if not p.exists() or (p.is_dir() and not files):
+        raise FileNotFoundError("сессия Garmin не сохранена — нужен вход")
+    unreadable = [f for f in ([p] + files if p.is_dir() else [p])
+                  if not os.access(f, os.R_OK | (os.W_OK if f.is_dir() else 0))]
+    if unreadable:
+        raise PermissionError(
+            f"нет доступа к {unreadable[0]} — файлы сессии принадлежат другому пользователю "
+            "(например, том создан старой версией, работавшей от root). Исправить: "
+            "docker run --rm -u 0 --entrypoint chown -v <том с токенами>:/tokens "
+            "ghcr.io/rykov7/picooc-garmin-sync -R 10001 /tokens")
+
+
 def connect(interactive: bool | None = None) -> Garmin:
     """Входит по токенам. Если их нет и есть терминал — спрашивает логин и пароль."""
     tokens = tokens_path()
     try:
+        check_tokens(tokens)
         api = Garmin()
         api.login(tokens)
         return api

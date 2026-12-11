@@ -22,6 +22,8 @@ import urllib.request
 
 TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
 API_URL = (os.environ.get("TELEGRAM_API_URL") or "https://api.telegram.org").strip().rstrip("/")
+if "://" not in API_URL:          # «tg.example.com» без схемы — считаем, что https
+    API_URL = "https://" + API_URL
 PROXIED = API_URL != "https://api.telegram.org"
 CHAT = os.environ.get("TELEGRAM_CHAT", "").strip()
 CACHE = pathlib.Path(os.environ.get("GARMIN_TOKENS") or "~/.garminconnect").expanduser() / "telegram_chat.json"
@@ -53,8 +55,11 @@ def configured() -> bool:
 def _api(method: str, **params):
     data = urllib.parse.urlencode(params).encode() if params else None
     req = urllib.request.Request(f"{API_URL}/bot{TOKEN}/{method}", data=data)
-    with urllib.request.urlopen(req, timeout=20) as r:
-        body = json.load(r)
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            body = json.load(r)
+    except Exception as e:  # токен бывает в тексте ошибки (URL) — не светим его в логах
+        raise RuntimeError(str(e).replace(TOKEN, "***") if TOKEN else str(e)) from None
     if not body.get("ok"):
         raise RuntimeError(body.get("description", "Telegram API error"))
     return body["result"]
