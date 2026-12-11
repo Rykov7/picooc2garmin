@@ -36,6 +36,38 @@ TOLERANCE = pd.Timedelta(minutes=2)
 DOWNLOADS = pathlib.Path.home() / "Downloads"
 
 
+# Заголовки колонок зависят от языка приложения Picooc, поэтому колонки
+# распознаются по порядку, а не по названию. Внутри кода используются эти имена.
+WEIGHT_COLUMNS = ["time", "Body weight(kg)", "Body fat(%)", "Visceral fat index", "Muscles(%)",
+                  "Protein(%)", "Water content(%)", "Metabolic age", "Bone mass(kg)", "BMR(kcal)", "BMI"]
+BP_COLUMNS = ["time", "Systolic pressure", "Diastolic pressure", "Pulse", "Arrhythmia"]
+
+
+def classify(df):
+    """Определяет тип выгрузки по числу колонок и проверяет, что значения правдоподобны.
+    Возвращает ('weight' | 'bp', df с каноническими именами колонок) или (None, None)."""
+    if len(df.columns) == len(WEIGHT_COLUMNS):
+        kind, cols = "weight", WEIGHT_COLUMNS
+    elif len(df.columns) == len(BP_COLUMNS):
+        kind, cols = "bp", BP_COLUMNS
+    else:
+        return None, None
+    df = df.set_axis(cols, axis=1)
+    if df.empty:
+        return kind, df
+    try:
+        pd.to_datetime(df["time"])
+        if kind == "weight":
+            w, fat = df["Body weight(kg)"].astype(float), df["Body fat(%)"].astype(float)
+            ok = w.between(20, 300).all() and fat.between(0, 80).all()
+        else:
+            sys_, dia = df["Systolic pressure"].astype(float), df["Diastolic pressure"].astype(float)
+            ok = sys_.between(50, 300).all() and dia.between(20, 200).all() and (sys_ > dia).all()
+    except (ValueError, TypeError):
+        ok = False
+    return (kind, df) if ok else (None, None)
+
+
 def newest(pattern):
     files = sorted(DOWNLOADS.glob(pattern), key=lambda p: p.stat().st_mtime)
     return files[-1] if files else None
@@ -104,17 +136,20 @@ def main(argv=None) -> None:
     weight_df = bp_df = None
     for p in paths:
         df = pd.read_excel(p, engine="openpyxl")  # Picooc отдаёт xlsx, даже если файл .csv
-        is_weight = "Body weight(kg)" in df.columns
-        tz = WEIGHT_TZ if is_weight else BP_TZ
+        kind, df = classify(df)
+        if kind is None:
+            say(f"Пропускаю {p.name}: не похоже на выгрузку Picooc")
+            continue
+        tz = WEIGHT_TZ if kind == "weight" else BP_TZ
         df["utc"] = pd.to_datetime(df["time"]).dt.tz_localize(tz, ambiguous="NaT", nonexistent="shift_forward").dt.tz_convert("UTC")
-        if is_weight:
+        if kind == "weight":
             weight_df = df
             say(f"Вес:      {p.name} — {len(df)} измерений")
-        elif "Systolic pressure" in df.columns:
+        else:
             bp_df = df
             say(f"Давление: {p.name} — {len(df)} измерений")
-        else:
-            say(f"Пропускаю {p.name}: не похоже на выгрузку Picooc")
+    if weight_df is None and bp_df is None:
+        sys.exit("В файлах нет выгрузок Picooc (вес или давление) — формат не распознан.")
 
     try:
         api = connect()

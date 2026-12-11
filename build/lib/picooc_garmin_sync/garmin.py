@@ -6,6 +6,17 @@ import sys
 
 from garminconnect import Garmin
 
+MFA_HINT = """
+Garmin отправил код подтверждения на почту.
+  • Пустой Enter — запросить новый код (с первого раза письмо часто не приходит).
+  • Можно запросить код и в браузере: войти в connect.garmin.com в приватной вкладке —
+    присланный туда код тоже подходит.
+"""
+
+
+class _ResendCode(BaseException):
+    """BaseException, чтобы garminconnect (ловит Exception) не завернул её в свою ошибку."""
+
 
 def tokens_path() -> str:
     return os.environ.get("GARMIN_TOKENS") or str(pathlib.Path("~/.garminconnect").expanduser())
@@ -26,8 +37,23 @@ def connect(interactive: bool | None = None) -> Garmin:
 
 
 def login_interactive(tokens: str | None = None) -> Garmin:
+    """Вход по логину и паролю. Каждая повторная попытка заново запускает вход,
+    и Garmin отправляет новый код."""
     tokens = tokens or tokens_path()
-    api = Garmin(input("Garmin email: "), getpass.getpass("Password: "),
-                 prompt_mfa=lambda: input("MFA code: "))
-    api.login(tokens)  # токены сохраняются в tokens
-    return api
+    email = input("Garmin email: ").strip()
+    password = getpass.getpass("Password: ")
+
+    def ask_code() -> str:
+        print(MFA_HINT)
+        code = input("Код: ").strip()
+        if not code:
+            raise _ResendCode
+        return code
+
+    while True:
+        api = Garmin(email, password, prompt_mfa=ask_code)
+        try:
+            api.login(tokens)  # токены сохраняются в tokens
+            return api
+        except _ResendCode:
+            print("Запрашиваю новый код…")
