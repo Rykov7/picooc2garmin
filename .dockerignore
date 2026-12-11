@@ -1,0 +1,7 @@
+.git
+.github
+.venv
+tools
+*.md
+*.bat
+**/__pycache__

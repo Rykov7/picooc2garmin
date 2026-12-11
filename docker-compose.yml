@@ -1,0 +1,18 @@
+# picooc-garmin-sync — https://github.com/Rykov7/picooc-garmin-sync
+services:
+  picooc-sync:
+    image: ghcr.io/rykov7/picooc-garmin-sync:latest
+    container_name: picooc-sync
+    restart: unless-stopped
+    environment:
+      IMAP_USER: ${IMAP_USER}                  # mailbox that receives Picooc exports
+      IMAP_PASSWORD: ${IMAP_PASSWORD}          # app password for that mailbox
+      PICOOC_FROM: ${PICOOC_FROM:-service_int@picooc.com}   # Picooc sender
+      IMAP_HOST: ${IMAP_HOST:-imap.mail.ru}
+      POLL_SECONDS: ${POLL_SECONDS:-300}
+      TZ: ${TZ:-Europe/Moscow}                 # time zone for logs and blood pressure
+    volumes:
+      - garmin_tokens:/tokens                  # Garmin session
+
+volumes:
+  garmin_tokens:
