@@ -125,6 +125,7 @@ Optional Telegram alerts from **your own** bot.
 | `NOTIFY_ERRORS` | `true` | Mailbox unavailable, or an export e-mail couldn't be processed |
 | `NOTIFY_WEIGHT` | `false` | New weigh-ins were uploaded (date, weight, body fat) |
 | `NOTIFY_BP` | `false` | New blood pressure readings were uploaded |
+| `NOTIFY_STARTUP` | `false` | Bot started and Telegram is reachable (direct or via proxy) — handy to confirm the setup |
 
 <details>
 <summary>Telegram blocked on your server? Proxy it through another one</summary>

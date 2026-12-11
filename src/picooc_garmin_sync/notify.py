@@ -11,6 +11,7 @@
   NOTIFY_ERRORS        — почта недоступна, письмо не обработано (по умолчанию: да)
   NOTIFY_WEIGHT        — загружены новые взвешивания (по умолчанию: нет)
   NOTIFY_BP            — загружены новые замеры давления (по умолчанию: нет)
+  NOTIFY_STARTUP       — при запуске бота: связь с Telegram проверена (по умолчанию: нет)
 """
 import html
 import json
@@ -39,8 +40,10 @@ ENABLED = {
     "errors": flag("NOTIFY_ERRORS", True),
     "weight": flag("NOTIFY_WEIGHT", False),
     "bp": flag("NOTIFY_BP", False),
+    "startup": flag("NOTIFY_STARTUP", False),
 }
-TITLES = {"garmin_auth": "вход в Garmin", "errors": "ошибки", "weight": "вес", "bp": "давление"}
+TITLES = {"garmin_auth": "вход в Garmin", "errors": "ошибки", "weight": "вес", "bp": "давление",
+          "startup": "проверка при запуске"}
 
 
 def configured() -> bool:
@@ -158,6 +161,13 @@ def send(kind: str, text_html: str) -> None:
         _set_available(False, e)
     else:
         _set_available(True)
+
+
+def route() -> str:
+    """Как бот ходит в Telegram — для сообщения о проверке связи."""
+    if PROXIED:
+        return f"через прокси <code>{esc(urllib.parse.urlsplit(API_URL).netloc)}</code>"
+    return "напрямую, без прокси"
 
 
 def pending() -> int:

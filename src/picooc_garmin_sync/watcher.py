@@ -163,6 +163,9 @@ def banner():
     rows += [("", line) for line in g_lines[1:]]
 
     ok, info = notify.status()
+    if ok:
+        notify.send("startup", "✅ <b>PICOOC → Garmin: связь с Telegram работает</b>\n"
+                               f"Уведомления доставляются {notify.route()}.")
     rows.append(("", ""))
     if notify.configured():
         rows.append(("Telegram", f"{OK if ok else FAIL} {green(info) if ok else red(info)}"))

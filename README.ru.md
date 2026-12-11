@@ -125,6 +125,7 @@ docker exec -it picooc-sync picooc-garmin-login
 | `NOTIFY_ERRORS` | `true` | Почта недоступна или письмо с выгрузкой не удалось обработать |
 | `NOTIFY_WEIGHT` | `false` | Загружены новые взвешивания (дата, вес, % жира) |
 | `NOTIFY_BP` | `false` | Загружены новые замеры давления |
+| `NOTIFY_STARTUP` | `false` | Бот запущен и Telegram доступен (напрямую или через прокси) — удобно, чтобы убедиться, что всё настроено |
 
 <details>
 <summary>Telegram заблокирован на сервере? Пустите его через другой</summary>

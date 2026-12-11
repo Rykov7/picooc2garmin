@@ -20,6 +20,7 @@ services:
       NOTIFY_ERRORS: ${NOTIFY_ERRORS:-true}
       NOTIFY_WEIGHT: ${NOTIFY_WEIGHT:-false}
       NOTIFY_BP: ${NOTIFY_BP:-false}
+      NOTIFY_STARTUP: ${NOTIFY_STARTUP:-false}
     volumes:
       - garmin_tokens:/tokens                  # Garmin session
 
