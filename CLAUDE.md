@@ -36,6 +36,11 @@ Notes for coding agents. User-facing docs live in README.md / README.ru.md — k
 - Image is built **only by GitHub Actions** → `ghcr.io/rykov7/picooc-garmin-sync:latest` (amd64 + arm64). The user's Portainer can't build images.
 - The repository uses the **SHA-256 object format**: `actions/checkout` doesn't support it, so the workflow does a manual `git init --object-format=sha256` + fetch. Keep it.
 - Image name must be lowercase (`rykov7`, while the GitHub owner is `Rykov7`).
+- Base image `python:3.14-slim-trixie` (Debian pinned explicitly).
+- Dependencies, pip-tools style: edit `requirements/requirements.in`, then regenerate pins with
+  `uv pip compile requirements/requirements.in -o requirements/requirements.txt --universal --python-version 3.12 --no-header`
+  (3.12 is the floor for local Windows users; the image runs 3.14). Never hand-edit `requirements.txt`.
+- Stack file is `compose.yaml` (modern name), not `docker-compose.yml`.
 - Personal exports (`*.xlsx`, `*.csv`, `*.fit`) must never be committed — they're in `.gitignore`.
 
 ## Testing

@@ -7,7 +7,7 @@
 
 [![Docker image](https://github.com/Rykov7/picooc-garmin-sync/actions/workflows/docker.yml/badge.svg)](https://github.com/Rykov7/picooc-garmin-sync/actions/workflows/docker.yml)
 [![ghcr.io](https://img.shields.io/badge/ghcr.io-picooc--garmin--sync-2496ED?logo=docker&logoColor=white)](https://github.com/Rykov7/picooc-garmin-sync/pkgs/container/picooc-garmin-sync)
-![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 [English](README.md) · **Русский**
@@ -66,7 +66,7 @@ flowchart LR
 
 ### Portainer
 
-1. **Stacks → Add stack → Web editor**, вставьте [`docker-compose.yml`](docker-compose.yml).
+1. **Stacks → Add stack → Web editor**, вставьте [`compose.yaml`](compose.yaml).
 2. Заполните **Environment variables** (см. [Настройки](#настройки)).
 3. **Deploy the stack**, затем [войдите в Garmin](#вход-в-garmin).
 
@@ -75,7 +75,7 @@ flowchart LR
 ### Docker Compose
 
 ```sh
-curl -O https://raw.githubusercontent.com/Rykov7/picooc-garmin-sync/main/docker-compose.yml
+curl -O https://raw.githubusercontent.com/Rykov7/picooc-garmin-sync/main/compose.yaml
 cat > .env <<'EOF'
 IMAP_USER=name@mail.ru
 IMAP_PASSWORD=пароль-приложения
@@ -124,7 +124,7 @@ docker exec -it picooc-sync python login.py
 
 ```bat
 python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\pip install -r requirements\requirements.txt
 picooc_to_garmin.bat            :: сам найдёт свежие выгрузки в «Загрузках»
 picooc_to_garmin.bat --dry-run  :: только показать, что будет загружено
 ```

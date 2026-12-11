@@ -7,7 +7,7 @@ One tap in the Picooc app, and the data shows up in Garmin as if you owned a Gar
 
 [![Docker image](https://github.com/Rykov7/picooc-garmin-sync/actions/workflows/docker.yml/badge.svg)](https://github.com/Rykov7/picooc-garmin-sync/actions/workflows/docker.yml)
 [![ghcr.io](https://img.shields.io/badge/ghcr.io-picooc--garmin--sync-2496ED?logo=docker&logoColor=white)](https://github.com/Rykov7/picooc-garmin-sync/pkgs/container/picooc-garmin-sync)
-![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 **English** · [Русский](README.ru.md)
@@ -66,7 +66,7 @@ You need a server with Docker, a mailbox that receives the Picooc exports (the e
 
 ### Portainer
 
-1. **Stacks → Add stack → Web editor**, paste [`docker-compose.yml`](docker-compose.yml).
+1. **Stacks → Add stack → Web editor**, paste [`compose.yaml`](compose.yaml).
 2. Fill in the **Environment variables** (see [Configuration](#configuration)).
 3. **Deploy the stack**, then [sign in to Garmin](#garmin-sign-in).
 
@@ -75,7 +75,7 @@ To update: **Pull and redeploy**.
 ### Docker Compose
 
 ```sh
-curl -O https://raw.githubusercontent.com/Rykov7/picooc-garmin-sync/main/docker-compose.yml
+curl -O https://raw.githubusercontent.com/Rykov7/picooc-garmin-sync/main/compose.yaml
 cat > .env <<'EOF'
 IMAP_USER=name@mail.ru
 IMAP_PASSWORD=app-password
@@ -124,7 +124,7 @@ No server? The same sync works as a script:
 
 ```bat
 python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\pip install -r requirements\requirements.txt
 picooc_to_garmin.bat            :: picks up the latest exports from Downloads
 picooc_to_garmin.bat --dry-run  :: only show what would be uploaded
 ```

@@ -1,0 +1,40 @@
+certifi==2026.11.20
+    # via
+    #   curl-cffi
+    #   requests
+cffi==2.1.1
+    # via curl-cffi
+charset-normalizer==3.5.3
+    # via requests
+curl-cffi==0.17.1
+    # via
+    #   -r requirements/requirements.in
+    #   garminconnect
+et-xmlfile==2.0.0
+    # via openpyxl
+garminconnect==0.3.22
+    # via -r requirements/requirements.in
+idna==3.22
+    # via requests
+numpy==2.5.5
+    # via pandas
+openpyxl==3.1.5
+    # via -r requirements/requirements.in
+pandas==3.1.2
+    # via -r requirements/requirements.in
+pycparser==3.12 ; implementation_name != 'PyPy'
+    # via cffi
+python-dateutil==4.0.0
+    # via pandas
+requests==2.34.2
+    # via garminconnect
+tzdata==2026.6
+    # via
+    #   -r requirements/requirements.in
+    #   garminconnect
+    #   pandas
+    #   python-dateutil
+ua-generator==2.1.10
+    # via garminconnect
+urllib3==2.8.0
+    # via requests
