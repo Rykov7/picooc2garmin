@@ -153,6 +153,7 @@ Check from the bot server: `curl -s https://tg.example.com/bot<TOKEN>/getMe; ech
 
 The startup log shows whether Telegram is connected and which notifications are on.
 The Garmin session is checked once a day, so an expired login is reported before you need it.
+Telegram itself is checked every hour: if it's unreachable, the log says so in red, and notifications are queued and delivered once it's back.
 
 ## Good to know
 

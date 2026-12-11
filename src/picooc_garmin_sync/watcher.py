@@ -184,6 +184,7 @@ def banner():
 # ---------- Garmin ----------
 garmin_ok = None          # None — ещё не проверяли
 garmin_checked = None
+telegram_checked = None
 
 
 def garmin(quiet=False):
@@ -347,7 +348,18 @@ def poll():
             process(imap, uid)
 
 
+def telegram_changed(ok, error):
+    if ok:
+        queued = notify.pending()
+        log(f"{OK} Telegram снова доступен" + (f", отправляю отложенные уведомления: {queued}" if queued else ""))
+    else:
+        log(f"{FAIL} {red('Telegram недоступен')}: {error}")
+        log("  уведомления будут отложены и отправлены, когда связь восстановится")
+
+
 def main() -> None:
+    global telegram_checked
+    notify.on_change = telegram_changed
     # В контейнере бот — PID 1, а PID 1 по умолчанию игнорирует SIGTERM: без этого
     # docker stop ждёт 10 с и убивает процесс (exit 137).
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
@@ -375,6 +387,12 @@ def main() -> None:
                 garmin()
             except Exception:
                 pass
+        # Telegram — раз в час, а пока недоступен или есть очередь — на каждом опросе
+        if notify.configured() and (notify.available is False or notify.pending() or
+                                    telegram_checked is None or
+                                    (now() - telegram_checked).total_seconds() >= notify.CHECK_EVERY_SECONDS):
+            telegram_checked = now()
+            notify.check()
         time.sleep(POLL)
 
 

@@ -81,28 +81,87 @@ def _chat_id() -> str:
     raise RuntimeError(f"не нашёл @{name}: напишите вашему боту /start и подождите минуту")
 
 
+# ---------- доступность ----------
+# Состояние меняется только по факту: удачный/неудачный запрос к Bot API.
+# Сообщения, которые не удалось отправить, ждут в очереди и уходят, когда Telegram
+# снова доступен — уведомление о разлогине Garmin не потеряется.
+CHECK_EVERY_SECONDS = 3600
+available = None          # None — ещё не проверяли
+_pending: list[str] = []
+_MAX_PENDING = 20
+
+# watcher подставляет сюда функцию логирования: on_change(ok: bool, error: str | None)
+on_change = lambda ok, error: None
+
+
+def _set_available(ok: bool, error: Exception | None = None) -> None:
+    global available
+    if ok != available:
+        if available is not None or not ok:
+            on_change(ok, None if ok else str(error))
+        available = ok
+    if ok:
+        _flush()
+
+
+def _flush() -> None:
+    while _pending:
+        text = _pending[0]
+        try:
+            _api("sendMessage", chat_id=_chat_id(), text=text, parse_mode="HTML",
+                 disable_web_page_preview="true")
+        except Exception:
+            return
+        _pending.pop(0)
+
+
 def status() -> tuple[bool, str]:
     """Проверка для стартового баннера: (ok, текст)."""
+    global available
     if not configured():
         return False, "не настроен"
     try:
         bot = _api("getMe")
         chat = _chat_id()
-        via = f" (через {urllib.parse.urlsplit(API_URL).netloc})" if PROXIED else ""
-        return True, f"@{bot['username']} → {CHAT if not CHAT.lstrip('-').isdigit() else chat}{via}"
     except Exception as e:
+        available = False
         return False, str(e)
+    available = True
+    via = f" (через {urllib.parse.urlsplit(API_URL).netloc})" if PROXIED else ""
+    return True, f"@{bot['username']} → {CHAT if not CHAT.lstrip('-').isdigit() else chat}{via}"
+
+
+def check() -> None:
+    """Периодическая проверка (раз в час): getMe и, если надо, отправка очереди."""
+    if not configured():
+        return
+    try:
+        _api("getMe")
+        _chat_id()
+    except Exception as e:
+        _set_available(False, e)
+    else:
+        _set_available(True)
 
 
 def send(kind: str, text_html: str) -> None:
-    """Отправить уведомление, если этот вид включён. Ошибки Telegram не роняют бота."""
+    """Отправить уведомление, если этот вид включён. Ошибки Telegram не роняют бота:
+    недоставленное сообщение ставится в очередь и уйдёт после восстановления связи."""
     if not (configured() and ENABLED.get(kind)):
         return
     try:
         _api("sendMessage", chat_id=_chat_id(), text=text_html, parse_mode="HTML",
              disable_web_page_preview="true")
     except Exception as e:
-        print(f"Telegram: не удалось отправить уведомление: {e}", flush=True)
+        if len(_pending) < _MAX_PENDING:
+            _pending.append(text_html)
+        _set_available(False, e)
+    else:
+        _set_available(True)
+
+
+def pending() -> int:
+    return len(_pending)
 
 
 def esc(s) -> str:

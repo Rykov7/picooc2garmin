@@ -40,6 +40,7 @@ Installable package `src/picooc_garmin_sync/`, console scripts declared in `pypr
 ## Notifications & mailbox
 
 - Kinds and defaults: `NOTIFY_GARMIN_AUTH` on, `NOTIFY_ERRORS` on, `NOTIFY_WEIGHT` off, `NOTIFY_BP` off. Each fires once per state change, never per poll.
+- Telegram is checked hourly (`notify.check`, every poll while down or while messages are queued). Undelivered messages are queued (max 20) and flushed on recovery; availability changes are logged once via `notify.on_change`.
 - Garmin session is checked daily (every poll while logged out). On recovery `FAILED` is cleared so e-mails that failed because of the logout are retried without a restart.
 - Mailbox cleanup: after processing, keep the newest `KEEP_EMAILS` (default 10) **seen** export e-mails per kind; an e-mail with both kinds is deleted only when surplus for both. Deleting e-mails is fine — deleting Garmin data from the bot is not.
 - IMAP uses UIDs (`imap.uid(...)`), not sequence numbers — required once messages get expunged.
