@@ -92,8 +92,7 @@ def check_garmin():
                 yell("выполните в консоли контейнера: python login.py, затем перезапустите контейнер")]
 
     name = api.get_full_name() or "?"
-    display = getattr(api, "display_name", None)
-    lines = [f"{OK} {green('вход выполнен')}: {bold(name)}" + (gray(f"  ({display})") if display and display != name else "")]
+    lines = [f"{OK} {green('вход выполнен')}: {bold(name)}"]
 
     # последний вес
     try:

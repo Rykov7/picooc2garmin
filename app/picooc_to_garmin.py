@@ -19,8 +19,11 @@
     без метаболического возраста — его Garmin показывает некорректно.
   * Скрипт ничего не удаляет и не изменяет, только добавляет недостающее.
 """
-import sys, time, getpass, pathlib, datetime as dt
+import sys, time, getpass, pathlib, warnings, datetime as dt
 import pandas as pd
+
+# выгрузки Picooc без стилей — openpyxl каждый раз предупреждает об этом, шум в логе
+warnings.filterwarnings("ignore", message="Workbook contains no default style", module="openpyxl")
 from garminconnect import Garmin
 
 from zoneinfo import ZoneInfo
