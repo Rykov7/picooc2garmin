@@ -17,6 +17,7 @@ import html
 import json
 import os
 import pathlib
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -60,6 +61,14 @@ def _api(method: str, **params):
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
             body = json.load(r)
+    except urllib.error.HTTPError as e:
+        # Telegram объясняет причину в теле ответа: {"ok":false,"description":"Forbidden: ..."}
+        try:
+            reason = json.loads(e.read()).get("description")
+        except Exception:
+            reason = None
+        raise RuntimeError(f"{e.code}: {reason}" if reason else f"HTTP {e.code} {e.reason} "
+                           "(ответ не от Telegram — проверьте прокси)") from None
     except Exception as e:  # токен бывает в тексте ошибки (URL) — не светим его в логах
         raise RuntimeError(str(e).replace(TOKEN, "***") if TOKEN else str(e)) from None
     if not body.get("ok"):
