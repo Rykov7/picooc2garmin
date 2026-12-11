@@ -6,14 +6,21 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     GARMIN_TOKENS=/tokens
 
-WORKDIR /app
-COPY requirements/requirements.txt .
-RUN pip install -r requirements.txt
+# pinned dependencies first — this layer is cached between code changes
+COPY requirements/requirements.txt /tmp/requirements.txt
+RUN pip install -r /tmp/requirements.txt
 
-COPY app/ .
+COPY pyproject.toml README.md /src/
+COPY requirements/requirements.in /src/requirements/
+COPY src /src/src
+RUN pip install --no-deps /src && rm -rf /src
+
+RUN useradd --system --uid 10001 --home-dir /nonexistent app \
+    && mkdir /tokens && chown app /tokens
+USER app
 
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
 
 VOLUME /tokens
-CMD ["python", "-u", "mail_watcher.py"]
+ENTRYPOINT ["picooc-garmin-sync"]

@@ -90,13 +90,14 @@ docker compose up -d
 Один раз после первого запуска:
 
 ```sh
-docker exec -it picooc-sync python login.py
+docker exec -it picooc-sync picooc-garmin-login
 ```
 
-(в Portainer: контейнер → **Console** → `/bin/sh` → `python login.py`)
+(в Portainer: контейнер → **Console** → `/bin/sh` → `picooc-garmin-login`)
 
-Введите email и пароль Garmin и, если включена, код двухфакторной проверки.
-Пароль не сохраняется — только токены сессии, в томе `garmin_tokens`. Они живут месяцами; когда истекут, снова выполните `login.py` и перезапустите контейнер.
+Введите email и пароль Garmin и код, который Garmin пришлёт на почту.
+С первого раза код часто не приходит: нажмите **Enter** на пустой строке, чтобы запросить новый. Код можно запросить и в браузере, войдя на connect.garmin.com в приватной вкладке, — он тоже подойдёт.
+Пароль не сохраняется — только токены сессии, в томе `garmin_tokens`. Они живут месяцами; когда истекут, снова выполните `picooc-garmin-login` и перезапустите контейнер.
 
 ## Настройки
 
@@ -120,13 +121,6 @@ docker exec -it picooc-sync python login.py
 
 ## Локальный запуск на Windows
 
-Без сервера та же синхронизация работает скриптом:
-
-```bat
-python -m venv .venv
-.venv\Scripts\pip install -r requirements\requirements.txt
-picooc_to_garmin.bat            :: сам найдёт свежие выгрузки в «Загрузках»
-picooc_to_garmin.bat --dry-run  :: только показать, что будет загружено
-```
+Без сервера ту же синхронизацию можно запускать вручную на скачанных выгрузках — см. [`windows/`](windows/README.md).
 
 <sub>В `tools/` — разовые скрипты для первичного импорта истории. Они **удаляют** данные — прочитайте перед запуском.</sub>

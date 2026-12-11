@@ -90,13 +90,14 @@ To update: `docker compose pull && docker compose up -d`.
 Once, after the first start:
 
 ```sh
-docker exec -it picooc-sync python login.py
+docker exec -it picooc-sync picooc-garmin-login
 ```
 
-(in Portainer: container → **Console** → `/bin/sh` → `python login.py`)
+(in Portainer: container → **Console** → `/bin/sh` → `picooc-garmin-login`)
 
-Enter your Garmin e-mail, password and, if enabled, the 2FA code.
-The password is not stored — only the session tokens, in the `garmin_tokens` volume. They last for months; when they expire, run `login.py` again and restart the container.
+Enter your Garmin e-mail, password and the code Garmin e-mails you.
+The code often doesn't arrive the first time: press **Enter** on an empty line to request a new one. You can also request it by signing in at connect.garmin.com in a private browser tab — that code works here too.
+The password is not stored — only the session tokens, in the `garmin_tokens` volume. They last for months; when they expire, run `picooc-garmin-login` again and restart the container.
 
 ## Configuration
 
@@ -120,13 +121,6 @@ The password is not stored — only the session tokens, in the `garmin_tokens` v
 
 ## Run locally on Windows
 
-No server? The same sync works as a script:
-
-```bat
-python -m venv .venv
-.venv\Scripts\pip install -r requirements\requirements.txt
-picooc_to_garmin.bat            :: picks up the latest exports from Downloads
-picooc_to_garmin.bat --dry-run  :: only show what would be uploaded
-```
+No server? The same sync can be run by hand on exported files — see [`windows/`](windows/README.md).
 
 <sub>`tools/` holds one-off scripts used for the initial history import. They **delete** data — read them before running.</sub>

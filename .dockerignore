@@ -1,8 +1,6 @@
-.git
-.github
-.venv
-tools
-*.md
-*.bat
+*
+!pyproject.toml
+!README.md
+!requirements/
+!src/
 **/__pycache__
-CLAUDE.md

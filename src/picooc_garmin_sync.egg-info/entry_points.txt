@@ -1,0 +1,4 @@
+[console_scripts]
+picooc-garmin-login = picooc_garmin_sync.login:main
+picooc-garmin-sync = picooc_garmin_sync.watcher:main
+picooc-to-garmin = picooc_garmin_sync.sync:main

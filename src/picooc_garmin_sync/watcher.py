@@ -1,4 +1,4 @@
-"""Следит за почтовым ящиком и прогоняет выгрузки Picooc через picooc_to_garmin.py.
+"""picooc-garmin-sync — следит за почтовым ящиком и прогоняет выгрузки Picooc через синхронизацию.
 
 Переменные окружения:
   IMAP_USER, IMAP_PASSWORD  — ящик и пароль для внешнего приложения
@@ -20,6 +20,9 @@ from email.header import decode_header, make_header
 from email.utils import parseaddr
 from zoneinfo import ZoneInfo
 
+from . import __version__
+from .garmin import connect
+
 HOST = os.environ.get("IMAP_HOST", "imap.mail.ru")
 USER = os.environ["IMAP_USER"]
 PASSWORD = os.environ["IMAP_PASSWORD"]
@@ -28,9 +31,7 @@ ALLOWED = [a.strip().lower() for a in (os.environ.get("PICOOC_FROM") or DEFAULT_
 POLL = int(os.environ.get("POLL_SECONDS", "300"))
 TZ_NAME = os.environ.get("TZ") or "Europe/Moscow"
 TZ = ZoneInfo(TZ_NAME)
-TOKENS = os.environ.get("GARMIN_TOKENS", "/tokens")
-VERSION = (os.environ.get("APP_VERSION") or "dev")[:7]
-SYNC = pathlib.Path(__file__).with_name("picooc_to_garmin.py")
+VERSION = (os.environ.get("APP_VERSION") or __version__)[:7]
 FAILED = set()   # Message-ID писем с ошибкой — до перезапуска не повторяем
 
 # ---------- оформление ----------
@@ -83,13 +84,11 @@ def check_mail():
 def check_garmin():
     """Возвращает строки про аккаунт и последние данные в Garmin."""
     try:
-        from garminconnect import Garmin
-        api = Garmin()
-        api.login(TOKENS)
+        api = connect(interactive=False)
     except Exception as e:
         return [f"{FAIL} {red('вход не выполнен')}",
                 red(f"{type(e).__name__}: {e}"),
-                yell("выполните в консоли контейнера: python login.py, затем перезапустите контейнер")]
+                yell("выполните: docker exec -it picooc-sync picooc-garmin-login, затем перезапустите контейнер")]
 
     name = api.get_full_name() or "?"
     lines = [f"{OK} {green('вход выполнен')}: {bold(name)}"]
@@ -211,7 +210,7 @@ def process(imap, num):
         if not files:
             out = ["в письме нет вложений-таблиц"]
         else:
-            r = subprocess.run([sys.executable, "-u", str(SYNC), *map(str, files), "--yes", "--quiet"],
+            r = subprocess.run([sys.executable, "-u", "-m", "picooc_garmin_sync.sync", *map(str, files), "--yes", "--quiet"],
                                stdin=subprocess.DEVNULL, capture_output=True, text=True)
             out = [l for l in (r.stdout + r.stderr).splitlines() if l.strip()]
             ok = r.returncode == 0
@@ -239,21 +238,26 @@ def poll():
             process(imap, num)
 
 
-# В контейнере бот — PID 1, а PID 1 по умолчанию игнорирует SIGTERM: без этого
-# docker stop ждёт 10 с и убивает процесс (exit 137).
-signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+def main() -> None:
+    # В контейнере бот — PID 1, а PID 1 по умолчанию игнорирует SIGTERM: без этого
+    # docker stop ждёт 10 с и убивает процесс (exit 137).
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
 
-banner()
-log(f"{OK} жду письма от Picooc")
-mail_down = False
-while True:
-    try:
-        poll()
-        if mail_down:
-            log(f"{OK} почта снова доступна")
-            mail_down = False
-    except Exception as e:
-        if not mail_down:  # пишем только при смене состояния, а не каждые POLL секунд
-            log(f"{FAIL} {red('почта недоступна')}: {e!r}")
-            mail_down = True
-    time.sleep(POLL)
+    banner()
+    log(f"{OK} жду письма от Picooc")
+    mail_down = False
+    while True:
+        try:
+            poll()
+            if mail_down:
+                log(f"{OK} почта снова доступна")
+                mail_down = False
+        except Exception as e:
+            if not mail_down:  # пишем только при смене состояния, а не каждые POLL секунд
+                log(f"{FAIL} {red('почта недоступна')}: {e!r}")
+                mail_down = True
+        time.sleep(POLL)
+
+
+if __name__ == "__main__":
+    main()

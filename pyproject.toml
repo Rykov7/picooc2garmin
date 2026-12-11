@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "picooc-garmin-sync"
+description = "Sync Picooc scale and blood pressure monitor data to Garmin Connect"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dynamic = ["version", "dependencies"]
+
+[project.scripts]
+picooc-garmin-sync = "picooc_garmin_sync.watcher:main"    # mail bot (container entrypoint)
+picooc-garmin-login = "picooc_garmin_sync.login:main"     # one-off Garmin sign-in
+picooc-to-garmin = "picooc_garmin_sync.sync:main"         # manual sync of export files
+
+[project.urls]
+Homepage = "https://github.com/Rykov7/picooc-garmin-sync"
+
+[tool.setuptools.dynamic]
+version = { attr = "picooc_garmin_sync.__version__" }
+dependencies = { file = ["requirements/requirements.in"] }

@@ -1,0 +1,15 @@
+LICENSE
+README.md
+pyproject.toml
+requirements/requirements.in
+src/picooc_garmin_sync/__init__.py
+src/picooc_garmin_sync/garmin.py
+src/picooc_garmin_sync/login.py
+src/picooc_garmin_sync/sync.py
+src/picooc_garmin_sync/watcher.py
+src/picooc_garmin_sync.egg-info/PKG-INFO
+src/picooc_garmin_sync.egg-info/SOURCES.txt
+src/picooc_garmin_sync.egg-info/dependency_links.txt
+src/picooc_garmin_sync.egg-info/entry_points.txt
+src/picooc_garmin_sync.egg-info/requires.txt
+src/picooc_garmin_sync.egg-info/top_level.txt
