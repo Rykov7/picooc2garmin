@@ -6,8 +6,8 @@
 Удаление:   python fix_garmin_weights.py Health_data_file.xlsx Blood_pressure_data_file.csv --apply
 
 Без --apply ничего не удаляется, только печатается, что будет удалено.
-Вес: удаляются ВСЕ записи за дни, где есть взвешивание Picooc (вместе с ручными дублями).
-Давление: удаляются ВСЕ записи в диапазоне дат выгрузки Picooc (вместе с ручными дублями).
+Вес: удаляются ВСЕ записи за дни, где есть взвешивание PICOOC (вместе с ручными дублями).
+Давление: удаляются ВСЕ записи в диапазоне дат выгрузки PICOOC (вместе с ручными дублями).
 """
 import sys, time, getpass, pathlib
 import pandas as pd
@@ -17,7 +17,7 @@ weight_file, bp_file = sys.argv[1], sys.argv[2]
 apply = "--apply" in sys.argv
 
 def picooc_times(path):
-    # Picooc отдаёт xlsx, даже если файл называется .csv
+    # PICOOC отдаёт xlsx, даже если файл называется .csv
     return pd.to_datetime(pd.read_excel(path, engine="openpyxl").iloc[:, 0])
 
 tokens = str(pathlib.Path("~/.garminconnect").expanduser())

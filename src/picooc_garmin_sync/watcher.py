@@ -1,8 +1,8 @@
-"""picooc-garmin-sync — следит за почтовым ящиком и прогоняет выгрузки Picooc через синхронизацию.
+"""picooc-garmin-sync — следит за почтовым ящиком и прогоняет выгрузки PICOOC через синхронизацию.
 
 Переменные окружения:
   IMAP_USER, IMAP_PASSWORD  — ящик и пароль для внешнего приложения
-  PICOOC_FROM               — отправитель(и) Picooc через запятую, по умолчанию service_int@picooc.com
+  PICOOC_FROM               — отправитель(и) PICOOC через запятую, по умолчанию service_int@picooc.com
   IMAP_HOST                 — по умолчанию imap.mail.ru
   POLL_SECONDS              — период опроса, по умолчанию 300
   TZ                        — часовой пояс логов, по умолчанию Europe/Moscow
@@ -13,7 +13,7 @@
 
 Берутся только непрочитанные письма от PICOOC_FROM. Успешно обработанное письмо
 помечается прочитанным. Из обработанных писем хранятся последние KEEP_EMAILS каждого
-типа (вес/давление), более старые удаляются — выгрузка Picooc всегда содержит всю историю.
+типа (вес/давление), более старые удаляются — выгрузка PICOOC всегда содержит всю историю.
 Если синхронизация не удалась, письмо остаётся непрочитанным и повторно пробуется
 после перезапуска контейнера, а при разлогине Garmin — сразу после нового входа.
 """
@@ -31,7 +31,7 @@ from .sync import LABEL, describe, load_exports, local, plan, upload
 HOST = os.environ.get("IMAP_HOST", "imap.mail.ru")
 USER = os.environ["IMAP_USER"]
 PASSWORD = os.environ["IMAP_PASSWORD"]
-DEFAULT_FROM = "service_int@picooc.com"   # с этого адреса Picooc присылает выгрузки
+DEFAULT_FROM = "service_int@picooc.com"   # с этого адреса PICOOC присылает выгрузки
 ALLOWED = [a.strip().lower() for a in (os.environ.get("PICOOC_FROM") or DEFAULT_FROM).split(",") if a.strip()]
 POLL = int(os.environ.get("POLL_SECONDS", "300"))
 TZ_NAME = os.environ.get("TZ") or "Europe/Moscow"
@@ -55,7 +55,7 @@ yell  = lambda s: c("33", s)
 bold  = lambda s: c("1", s)
 OK, FAIL, WARN = green("✓"), red("✗"), yell("!")
 
-LOGO = [  # «Picooc 2 Garmin», шрифт figlet small
+LOGO = [  # «PICOOC 2 Garmin», шрифт figlet small
     (" ___ _                 ", "  ___  ", "  ___                _      "),
     ("| _ (_)__ ___  ___  __ ", " |_  ) ", " / __|__ _ _ _ _ __ (_)_ _  "),
     ("|  _/ / _/ _ \\/ _ \\/ _|", "  / /  ", "| (_ / _` | '_| '  \\| | ' \\ "),
@@ -83,7 +83,7 @@ def check_mail():
             imap.select("INBOX", readonly=True)
             _, data = imap.search(None, *criteria())
             n = len(data[0].split())
-        return [f"{OK} {green('вход выполнен')}, новых писем от Picooc: {bold(n)}"]
+        return [f"{OK} {green('вход выполнен')}, новых писем от PICOOC: {bold(n)}"]
     except Exception as e:
         return [f"{FAIL} {red('вход не выполнен')}", red(f"{type(e).__name__}: {e}"),
                 yell("проверьте IMAP_USER, IMAP_PASSWORD (пароль для внешнего приложения) и IMAP_HOST")]
@@ -282,7 +282,7 @@ def process(imap, uid):
     try:
         exports = exports_of(msg)
         if not exports:
-            raise ValueError("в письме нет выгрузок Picooc (вес или давление)")
+            raise ValueError("в письме нет выгрузок PICOOC (вес или давление)")
         api = garmin()
         todo = plan(api, exports)
         uploaded = {}
@@ -297,7 +297,7 @@ def process(imap, uid):
         log("  письмо оставлено непрочитанным" + (", обработаю после входа в Garmin" if garmin_ok is False
                                                    else ", повтор после перезапуска контейнера"))
         if garmin_ok is not False:  # о разлогине уже сообщили отдельным уведомлением
-            notify.send("errors", "❗ <b>Не удалось обработать письмо Picooc</b>\n"
+            notify.send("errors", "❗ <b>Не удалось обработать письмо PICOOC</b>\n"
                                   f"<code>{notify.esc(type(e).__name__)}: {notify.esc(e)}</code>\n"
                                   "Письмо оставлено непрочитанным.")
         return
@@ -353,7 +353,7 @@ def main() -> None:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
 
     banner()
-    log(f"{OK} жду письма от Picooc")
+    log(f"{OK} жду письма от PICOOC")
     mail_down = False
     while True:
         try:
@@ -366,7 +366,7 @@ def main() -> None:
                 log(f"{FAIL} {red('почта недоступна')}: {e!r}")
                 notify.send("errors", "📭 <b>Почта недоступна</b>\n"
                                       f"<code>{notify.esc(e)}</code>\n"
-                                      "Выгрузки Picooc не читаются, пока почта не заработает.")
+                                      "Выгрузки PICOOC не читаются, пока почта не заработает.")
                 mail_down = True
         # раз в сутки проверяем сессию Garmin, чтобы узнать о разлогине заранее,
         # а после разлогина — на каждом опросе, чтобы сразу подхватить новый вход

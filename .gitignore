@@ -6,3 +6,5 @@ __pycache__/
 *.csv
 *.fit
 .env
+*.egg-info/
+build/

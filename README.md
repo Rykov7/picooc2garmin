@@ -1,9 +1,9 @@
 <div align="center">
 
-# ⚖️ picooc-garmin-sync
+# 🔄 picooc-garmin-sync
 
-**Your Picooc scale and blood pressure monitor — in Garmin Connect.**
-One tap in the Picooc app, and the data shows up in Garmin as if you owned a Garmin Index scale.
+**Your PICOOC scale and blood pressure monitor — in Garmin Connect.**
+One tap in the PICOOC app, and the data shows up in Garmin as if you owned a Garmin Index scale.
 
 [![Docker image](https://github.com/Rykov7/picooc-garmin-sync/actions/workflows/docker.yml/badge.svg)](https://github.com/Rykov7/picooc-garmin-sync/actions/workflows/docker.yml)
 [![ghcr.io](https://img.shields.io/badge/ghcr.io-picooc--garmin--sync-2496ED?logo=docker&logoColor=white)](https://github.com/Rykov7/picooc-garmin-sync/pkgs/container/picooc-garmin-sync)
@@ -32,15 +32,10 @@ One tap in the Picooc app, and the data shows up in Garmin as if you owned a Gar
 
 ## What it does
 
-Picooc has no Garmin integration, but it can e-mail you an export of your data.
+PICOOC has no Garmin integration, but it can e-mail you an export of your data.
 This bot reads those e-mails and uploads to Garmin Connect only the measurements that aren't there yet.
 
-```mermaid
-flowchart LR
-    A["📱 Picooc app<br/>Export"] -- e-mail --> B["📬 Mailbox"]
-    B -- IMAP --> C["🤖 picooc-garmin-sync"]
-    C -- new measurements only --> D["⌚ Garmin Connect"]
-```
+<p align="center">📱 <b>PICOOC</b> app → 📬 e-mail → 🤖 <b>picooc-garmin-sync</b> → ⌚ <b>Garmin Connect</b></p>
 
 | | Synced to Garmin |
 |---|---|
@@ -49,9 +44,9 @@ flowchart LR
 
 ## How to sync
 
-<img src="docs/picooc-export.gif" alt="Picooc export walkthrough" width="260" align="right">
+<img src="docs/picooc-export.gif" alt="PICOOC export walkthrough" width="260" align="right">
 
-In the Picooc app:
+In the PICOOC app:
 
 1. Open the **Me** tab → **Health Data Settings**.
 2. Tap **Body Data** (weight) or **Blood Pressure Data**.
@@ -64,7 +59,7 @@ Weight and blood pressure are exported separately — repeat the steps for each 
 
 ## Installation
 
-You need a server with Docker, a mailbox that receives the Picooc exports (the e-mail of your Picooc account; a dedicated one is best) and a Garmin Connect account.
+You need a server with Docker, a mailbox that receives the PICOOC exports (the e-mail of your PICOOC account; a dedicated one is best) and a Garmin Connect account.
 
 ### Portainer
 
@@ -107,10 +102,10 @@ The password is not stored — only the session tokens, in the `garmin_tokens` v
 |---|:---:|---|
 | `IMAP_USER` | ✅ | Mailbox that receives the exports |
 | `IMAP_PASSWORD` | ✅ | App password for that mailbox (not the main password) |
-| `PICOOC_FROM` | | Sender of the Picooc e-mails, default `service_int@picooc.com` |
+| `PICOOC_FROM` | | Sender of the PICOOC e-mails, default `service_int@picooc.com` |
 | `IMAP_HOST` | | IMAP server, default `imap.mail.ru` (`imap.gmail.com`, `imap.yandex.ru`, …) |
 | `POLL_SECONDS` | | Mailbox check interval, default `300` |
-| `TZ` | | Time zone for logs and blood pressure times, default `Europe/Moscow` |
+| `TZ` | | Time zone for logs and blood pressure times, default `Europe/Moscow`. Any [tz database name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones#List) (copy from the *TZ identifier* column) |
 | `KEEP_EMAILS` | | Processed export e-mails kept per type (weight / blood pressure), older ones are deleted. Default `10`, `0` keeps all |
 
 ## Notifications
@@ -138,8 +133,8 @@ The Garmin session is checked once a day, so an expired login is reported before
 - ✅ **Nothing is deleted or overwritten in Garmin** — only missing measurements are added (matched by time ±2 min).
 - 📬 A processed e-mail is marked as read; the last `KEEP_EMAILS` exports of each type are kept, older ones deleted (every export contains the full history). If something fails, the e-mail stays **unread**; details are in the container logs.
 - 📝 The log stays quiet: a startup summary (mailbox, Garmin account, latest data), then only uploaded measurements and errors.
-- 🕗 Picooc exports **weight** times in UTC+8 and **blood pressure** in local time — both are converted to real time.
-- 🚫 **Metabolic age** and **muscle %** are not uploaded: Garmin web shows metabolic age as garbage, and Picooc's muscle % is closer to lean mass than to skeletal muscle.
+- 🕗 PICOOC exports **weight** times in UTC+8 and **blood pressure** in local time — both are converted to real time.
+- 🚫 **Metabolic age** and **muscle %** are not uploaded: Garmin web shows metabolic age as garbage, and PICOOC's muscle % is closer to lean mass than to skeletal muscle.
 - ⚠️ Garmin access uses the unofficial [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) library. If Garmin changes its sign-in, the bot may stop working until the library is updated.
 
 ## Run locally on Windows

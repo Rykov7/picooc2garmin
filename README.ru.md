@@ -1,9 +1,9 @@
 <div align="center">
 
-# ⚖️ picooc-garmin-sync
+# 🔄 picooc-garmin-sync
 
-**Весы и тонометр Picooc — в Garmin Connect.**
-Одно нажатие в приложении Picooc, и данные появляются в Garmin так, будто у вас весы Garmin Index.
+**Весы и тонометр PICOOC — в Garmin Connect.**
+Одно нажатие в приложении PICOOC, и данные появляются в Garmin так, будто у вас весы Garmin Index.
 
 [![Docker image](https://github.com/Rykov7/picooc-garmin-sync/actions/workflows/docker.yml/badge.svg)](https://github.com/Rykov7/picooc-garmin-sync/actions/workflows/docker.yml)
 [![ghcr.io](https://img.shields.io/badge/ghcr.io-picooc--garmin--sync-2496ED?logo=docker&logoColor=white)](https://github.com/Rykov7/picooc-garmin-sync/pkgs/container/picooc-garmin-sync)
@@ -32,15 +32,10 @@
 
 ## Что это
 
-Picooc не умеет синхронизироваться с Garmin, но умеет присылать выгрузку данных на почту.
+PICOOC не умеет синхронизироваться с Garmin, но умеет присылать выгрузку данных на почту.
 Бот читает эти письма и загружает в Garmin Connect только те измерения, которых там ещё нет.
 
-```mermaid
-flowchart LR
-    A["📱 Приложение Picooc<br/>Экспорт"] -- письмо --> B["📬 Почта"]
-    B -- IMAP --> C["🤖 picooc-garmin-sync"]
-    C -- только новые измерения --> D["⌚ Garmin Connect"]
-```
+<p align="center">📱 приложение <b>PICOOC</b> → 📬 почта → 🤖 <b>picooc-garmin-sync</b> → ⌚ <b>Garmin Connect</b></p>
 
 | | Что попадает в Garmin |
 |---|---|
@@ -49,9 +44,9 @@ flowchart LR
 
 ## Как синхронизировать
 
-<img src="docs/picooc-export-ru.gif" alt="Экспорт данных в Picooc" width="260" align="right">
+<img src="docs/picooc-export-ru.gif" alt="Экспорт данных в PICOOC" width="260" align="right">
 
-В приложении Picooc:
+В приложении PICOOC:
 
 1. Вкладка **Я** → **Настройки данных о здоровье**.
 2. Нажмите **Данные состава тела** (вес) или **Данные артериального давления**.
@@ -64,7 +59,7 @@ flowchart LR
 
 ## Установка
 
-Нужны сервер с Docker, почтовый ящик, на который приходят выгрузки Picooc (почта аккаунта Picooc, лучше отдельная), и аккаунт Garmin Connect.
+Нужны сервер с Docker, почтовый ящик, на который приходят выгрузки PICOOC (почта аккаунта PICOOC, лучше отдельная), и аккаунт Garmin Connect.
 
 ### Portainer
 
@@ -107,10 +102,10 @@ docker exec -it picooc-sync picooc-garmin-login
 |---|:---:|---|
 | `IMAP_USER` | ✅ | Ящик, на который приходят выгрузки |
 | `IMAP_PASSWORD` | ✅ | Пароль приложения для этого ящика (не основной пароль) |
-| `PICOOC_FROM` | | Отправитель писем Picooc, по умолчанию `service_int@picooc.com` |
+| `PICOOC_FROM` | | Отправитель писем PICOOC, по умолчанию `service_int@picooc.com` |
 | `IMAP_HOST` | | IMAP-сервер, по умолчанию `imap.mail.ru` (`imap.gmail.com`, `imap.yandex.ru`, …) |
 | `POLL_SECONDS` | | Как часто проверять почту, по умолчанию `300` |
-| `TZ` | | Часовой пояс логов и времени давления, по умолчанию `Europe/Moscow` |
+| `TZ` | | Часовой пояс логов и времени давления, по умолчанию `Europe/Moscow`. Любое [название из базы tz](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones#List) (скопируйте из колонки *TZ identifier*) |
 | `KEEP_EMAILS` | | Сколько обработанных писем с выгрузками хранить для каждого типа (вес / давление), более старые удаляются. По умолчанию `10`, `0` — хранить все |
 
 ## Уведомления
@@ -138,8 +133,8 @@ docker exec -it picooc-sync picooc-garmin-login
 - ✅ **В Garmin ничего не удаляется и не перезаписывается** — добавляются только недостающие измерения (совпадение по времени ±2 мин).
 - 📬 Обработанное письмо помечается прочитанным; хранятся последние `KEEP_EMAILS` выгрузок каждого типа, более старые удаляются (в каждой выгрузке вся история). При ошибке письмо остаётся **непрочитанным**, подробности — в логах контейнера.
 - 📝 Лог не шумит: при старте — сводка (почта, аккаунт Garmin, последние данные), дальше только загруженные измерения и ошибки.
-- 🕗 Picooc выгружает время **веса** по UTC+8, а **давления** — по местному времени; оба переводятся в реальное.
-- 🚫 **Метаболический возраст** и **% мышц** не загружаются: веб-версия Garmin показывает метаболический возраст мусорным числом, а «мышцы» Picooc — это скорее безжировая масса, чем скелетные мышцы.
+- 🕗 PICOOC выгружает время **веса** по UTC+8, а **давления** — по местному времени; оба переводятся в реальное.
+- 🚫 **Метаболический возраст** и **% мышц** не загружаются: веб-версия Garmin показывает метаболический возраст мусорным числом, а «мышцы» PICOOC — это скорее безжировая масса, чем скелетные мышцы.
 - ⚠️ Доступ к Garmin — через неофициальную библиотеку [python-garminconnect](https://github.com/cyberjunky/python-garminconnect). Если Garmin поменяет вход, бот может перестать работать до обновления библиотеки.
 
 ## Локальный запуск на Windows

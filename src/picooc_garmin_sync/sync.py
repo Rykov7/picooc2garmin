@@ -1,12 +1,12 @@
 """picooc-to-garmin — загружает в Garmin только те измерения веса и давления из выгрузок
-Picooc, которых там ещё нет. Ничего не удаляет и не изменяет.
+PICOOC, которых там ещё нет. Ничего не удаляет и не изменяет.
 
     picooc-to-garmin                  # сам найдёт свежие выгрузки в «Загрузках»
     picooc-to-garmin файл1 файл2      # или укажите файлы явно
     picooc-to-garmin --dry-run        # только показать, что будет загружено
     picooc-to-garmin --yes            # без вопроса «Загрузить?»
 
-Время веса Picooc выгружает по UTC+8 (Китай), а давления — по местному времени
+Время веса PICOOC выгружает по UTC+8 (Китай), а давления — по местному времени
 телефона (TZ); оба переводятся в реальное. Совпадение с записью в Garmin — по
 времени ±2 мин. Метаболический возраст не загружается: Garmin показывает его неверно.
 """
@@ -22,7 +22,7 @@ import pandas as pd
 
 from .garmin import connect
 
-# выгрузки Picooc без стилей — openpyxl каждый раз предупреждает об этом, шум в логе
+# выгрузки PICOOC без стилей — openpyxl каждый раз предупреждает об этом, шум в логе
 warnings.filterwarnings("ignore", message="Workbook contains no default style", module="openpyxl")
 
 WEIGHT_TZ = dt.timezone(dt.timedelta(hours=8))           # весы: время по Китаю (UTC+8)
@@ -35,7 +35,7 @@ TOLERANCE = pd.Timedelta(minutes=2)
 DOWNLOADS = pathlib.Path.home() / "Downloads"
 
 
-# Заголовки колонок зависят от языка приложения Picooc, поэтому колонки
+# Заголовки колонок зависят от языка приложения PICOOC, поэтому колонки
 # распознаются по порядку, а не по названию. Внутри кода используются эти имена.
 WEIGHT_COLUMNS = ["time", "Body weight(kg)", "Body fat(%)", "Visceral fat index", "Muscles(%)",
                   "Protein(%)", "Water content(%)", "Metabolic age", "Bone mass(kg)", "BMR(kcal)", "BMI"]
@@ -68,7 +68,7 @@ def classify(df):
 
 
 def read_export(path):
-    """Читает выгрузку Picooc: ('weight' | 'bp', df) или (None, None)."""
+    """Читает выгрузку PICOOC: ('weight' | 'bp', df) или (None, None)."""
     try:
         return classify(pd.read_excel(path, engine="openpyxl"))  # xlsx, даже если файл .csv
     except Exception:
@@ -202,12 +202,12 @@ def main(argv=None) -> None:
 
     paths = [pathlib.Path(a) for a in args] or find_in_downloads()
     if not paths:
-        sys.exit(f"Не нашёл выгрузок Picooc в {DOWNLOADS}. Укажите файлы явно.")
+        sys.exit(f"Не нашёл выгрузок PICOOC в {DOWNLOADS}. Укажите файлы явно.")
     exports, skipped = load_exports(paths)
     for p in skipped:
-        print(f"Пропускаю {p.name}: не похоже на выгрузку Picooc")
+        print(f"Пропускаю {p.name}: не похоже на выгрузку PICOOC")
     if not exports:
-        sys.exit("В файлах нет выгрузок Picooc (вес или давление) — формат не распознан.")
+        sys.exit("В файлах нет выгрузок PICOOC (вес или давление) — формат не распознан.")
     for kind, df in exports.items():
         print(f"{LABEL[kind] + ':':10}{len(df)} измерений")
 

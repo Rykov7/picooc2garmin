@@ -8,7 +8,7 @@ python -m venv .venv
 .venv\Scripts\pip install -r requirements\requirements.txt
 .venv\Scripts\pip install --no-deps .
 
-:: every time: export from Picooc, download the files from the e-mail, then
+:: every time: export from PICOOC, download the files from the e-mail, then
 windows\picooc_to_garmin.bat            :: picks up the latest exports from Downloads
 windows\picooc_to_garmin.bat --dry-run  :: only show what would be uploaded
 ```

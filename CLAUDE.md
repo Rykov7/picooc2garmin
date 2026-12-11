@@ -2,6 +2,8 @@
 
 Notes for coding agents. User-facing docs live in README.md / README.ru.md — keep both in sync when behaviour changes.
 
+Brand spelling in prose, logs and messages: **PICOOC** (all caps, as in the international app). Lowercase only in identifiers: repo/package/command names, `picooc.com`.
+
 ## Layout
 
 Installable package `src/picooc_garmin_sync/`, console scripts declared in `pyproject.toml`:
@@ -17,7 +19,7 @@ Installable package `src/picooc_garmin_sync/`, console scripts declared in `pypr
 - `notify.py` — Telegram via Bot API with stdlib `urllib` (no extra dependency). Each user uses **their own bot** (a shared bot would mean sharing its token). `TELEGRAM_CHAT` may be a username: resolved through `getUpdates` after the user sends `/start`, cached in `$GARMIN_TOKENS/telegram_chat.json`. Telegram failures must never crash the bot.
 - `windows/` — niche manual-run option (bat + README). `tools/` — one-off **destructive** Garmin cleanup scripts, documented in README → Tools; not in the image.
 
-## Picooc data quirks (verified against real data)
+## PICOOC data quirks (verified against real data)
 
 - Export is **xlsx even when the file is named `.csv`**.
 - **Everything textual is localized** by the app language: column headers, attachment file names (`Health data file.xlsx` / `Файл_данных_о_здоровье.xlsx`), e-mail subject and body. Only the sender address is stable. Column order was verified identical in EN and RU exports.
@@ -62,4 +64,4 @@ Installable package `src/picooc_garmin_sync/`, console scripts declared in `pypr
 
 ## Testing
 
-No test suite. Install the package into a venv (`pip install -r requirements/requirements.txt && pip install --no-deps .`), put a stub `garminconnect` module on `PYTHONPATH` (fake `Garmin` with `login`, `get_full_name`, `get_latest_weight`, `get_weigh_ins`, `get_blood_pressure`, `add_body_composition`, `set_blood_pressure`) and use a real Picooc export: run `picooc-to-garmin --dry-run`, call `watcher.process(imap, uid)` / `watcher.delete_older(imap)` with a fake IMAP object implementing `uid('FETCH'|'STORE'|'SEARCH')` and `expunge()`, and replace `notify._api` with a fake to capture Telegram messages.
+No test suite. Install the package into a venv (`pip install -r requirements/requirements.txt && pip install --no-deps .`), put a stub `garminconnect` module on `PYTHONPATH` (fake `Garmin` with `login`, `get_full_name`, `get_latest_weight`, `get_weigh_ins`, `get_blood_pressure`, `add_body_composition`, `set_blood_pressure`) and use a real PICOOC export: run `picooc-to-garmin --dry-run`, call `watcher.process(imap, uid)` / `watcher.delete_older(imap)` with a fake IMAP object implementing `uid('FETCH'|'STORE'|'SEARCH')` and `expunge()`, and replace `notify._api` with a fake to capture Telegram messages.

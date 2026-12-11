@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "picooc-garmin-sync"
-description = "Sync Picooc scale and blood pressure monitor data to Garmin Connect"
+description = "Sync PICOOC scale and blood pressure monitor data to Garmin Connect"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
