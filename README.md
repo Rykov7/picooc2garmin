@@ -183,9 +183,19 @@ No server? The same sync can be run by hand on exported files — see [`windows/
 One-off scripts in [`tools/`](tools/) for fixing history in Garmin. They **delete data** — use with care.
 Run them locally (see [`windows/`](windows/README.md) for the setup), they sign in with your own Garmin session.
 
-| Script | What it deletes |
-|---|---|
-| `tools/fix_garmin_weights.py <weight export> <bp export>` | All Garmin weigh-ins on the days present in the weight export, and all blood pressure readings in the export's date range |
-| `tools/fix_bp.py <bp export>` | All Garmin blood pressure readings in the export's date range |
+| Script | Arguments | What it deletes |
+|---|---|---|
+| `tools/fix_garmin_weights.py` | weight export file, blood pressure export file | All Garmin weigh-ins on the days present in the weight export, and all blood pressure readings in the BP export's date range |
+| `tools/fix_bp.py` | blood pressure export file | All Garmin blood pressure readings in the export's date range |
+
+The arguments are paths to the files PICOOC sent by e-mail (save the attachments, e.g. to Downloads). File names depend on the app language; quote paths with spaces. Windows example from the repository root:
+
+```bat
+:: dry run — only print what would be deleted
+.venv\Scripts\python.exe tools\fix_bp.py "%USERPROFILE%\Downloads\Blood pressure data file.csv"
+
+:: delete weight and blood pressure
+.venv\Scripts\python.exe tools\fix_garmin_weights.py "%USERPROFILE%\Downloads\Health data file.xlsx" "%USERPROFILE%\Downloads\Blood pressure data file.csv" --apply
+```
 
 Without `--apply` they only print what would be deleted. Afterwards run the sync again to re-upload clean data.
