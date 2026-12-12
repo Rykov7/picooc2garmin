@@ -229,7 +229,7 @@ Telegram itself is checked every hour: if it's unreachable, the log says so in r
 Recent versions of the PICOOC app can write measurements to Android **[Health Connect](https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata)**. **This project doesn't need it** — it works from the e-mail export.
 
 - Health Connect is an on-device store: data stays on the phone, there is no cloud or server API. Only Android apps on the same phone can read it, so a server-side bot can't.
-- Health Connect only works where Google services are present. On Android 14 and later it's built into the system and opened from Settings; on older versions it's a separate app with no window of its own, and cloud backups exist only from Android 14. On phones without Google services (Huawei with HarmonyOS, microG) and on older Android it's limited or doesn't open at all. This bot doesn't need Health Connect: the PICOOC e-mail export is enough.
+- Health Connect only works where Google services are present. On Android 14 and later it's built into the system and opened from Settings; on older versions it's a separate app with no window of its own, and cloud backups exist only from Android 14. It needs Android 9 or later with Google services. On phones without them (Huawei with HarmonyOS or microG, for example) it's limited or doesn't open at all. This bot doesn't need Health Connect: the PICOOC e-mail export is enough.
 - Garmin Connect only *writes* to Health Connect and never reads from it, so it won't pick up PICOOC data from there.
 - For fully automatic weight sync without the export button you'd need an Android app on the phone that reads Health Connect and uploads to Garmin, e.g. the open-source [Extra Health Garmin](https://github.com/zamotkin/extrahealthgarmin) (blood pressure too). If you use both, don't sync the same data through each, or you'll get duplicates.
 
@@ -239,12 +239,13 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 |---|---|---|
 | Phone not involved in the sync | ✅ only the PICOOC app itself is needed | ❌ the app runs constantly in the background |
 | Doesn't use phone battery, RAM and CPU | ✅ | ❌ |
-| Phones without Google services (Huawei) and older Android | ✅ works wherever the PICOOC app works | ❌ needs a working Health Connect |
-| Speed | ✅ 1–5 min after an export | ❌ about every 3 hours, or a manual button |
+| Phones without Google services and Android below 9 | ✅ works wherever the PICOOC app works | ❌ Health Connect needs Android 9+ and Google services |
+| Speed | ✅ under 5 min after an export | ❌ about every 3 hours, or a manual button |
 | No action needed from you | ❌ export from PICOOC | ✅ |
 | Weight | ✅ | ✅ |
 | Body fat % | ✅ | ✅ |
 | Lean mass (in the muscle mass field) | ✅ | ✅ |
+| Fields that don't match Garmin's meaning can be turned off | ✅ `UPLOAD_LEAN_MASS`, `UPLOAD_VISCERAL_FAT` | ❌ no setting — only by revoking lean mass access in Health Connect |
 | BMI | ✅ | ✅ |
 | Bone mass | ✅ | ❌ |
 | Body water % | ✅ | ❌ |
@@ -253,7 +254,7 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 | Error alerts (incl. Garmin sign-in lost) | ✅ Telegram | ✅ on the phone |
 | New data notifications | ✅ Telegram | ❌ |
 | Other scales and monitors | ❌ PICOOC only | ✅ anything in Health Connect, plus Bluetooth BP monitors |
-| No infrastructure of your own | ❌ needs a server and a mailbox | ❌ needs an Android phone; the app is installed and updated by hand from GitHub |
+| No infrastructure of your own | ❌ needs a server and a mailbox | ❌ needs a phone with Android 9+ and Google services; the app is installed and updated by hand from GitHub |
 
 Extra Health Garmin only gets what PICOOC writes to Health Connect, and for body composition that's just weight, body fat % and lean mass. Both tools put lean mass into Garmin's muscle mass field (why — see [Good to know](#good-to-know)).
 
