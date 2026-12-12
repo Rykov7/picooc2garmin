@@ -226,6 +226,8 @@ Extra Health Garmin only gets what PICOOC writes to Health Connect, and for body
 
 So Garmin ends up showing about 26 kg more skeletal muscle than there really is. This bot leaves that field empty.
 
+It's not just about accuracy. If you later switch to a Garmin Index or any other scale that measures real skeletal muscle, the Garmin chart suddenly drops by almost half, and your history can't be compared with the new data. An empty field avoids that: the history simply starts with the first real measurement.
+
 If you want to keep your phone free of background work a server can do, this bot is the lighter choice for the phone.
 
 
