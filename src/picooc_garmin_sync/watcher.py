@@ -359,11 +359,11 @@ def telegram_sent(kind, result, to=None):
     var = notify.VARS.get(kind, kind)
     what = f"уведомление «{notify.TITLES.get(kind, kind)}»"
     if result == "sent":
-        log(f"  {OK} Telegram: {what} доставлено {to or ''} {gray(f'({var}=on)')}")
+        log(f"{OK} Telegram: {what} доставлено {to or ''} {gray(f'({var}=on)')}")
     elif result == "queued":
-        log(f"  {WARN} Telegram: {what} не доставлено ({to}), отправлю, когда связь восстановится")
+        log(f"{WARN} Telegram: {what} не доставлено ({to}), отправлю, когда связь восстановится")
     elif result == "disabled":
-        log(gray(f"  Telegram: {what} не отправлено — выключено ({var})"))
+        log(gray(f"· Telegram: {what} не отправлено — выключено ({var})"))
     # not_configured — Telegram не настроен вовсе, об этом и так сказано в баннере
 
 
@@ -393,7 +393,7 @@ def main() -> None:
             notify.send("startup", "✅ <b>PICOOC → Garmin: связь с Telegram работает</b>\n"
                                    f"Уведомления доставляются {notify.route()}.")
         elif notify.ENABLED["startup"]:
-            log(gray("  Telegram: уведомление о запуске не отправлено — Telegram не отвечает (см. баннер)"))
+            log(gray("· Telegram: уведомление о запуске не отправлено — Telegram не отвечает (см. баннер)"))
     log(f"{OK} жду письма от PICOOC")
     mail_down = False
     while True:
