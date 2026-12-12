@@ -242,6 +242,7 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 | Phones without Google services and Android below 9 | ✅ works wherever the PICOOC app works | ❌ Health Connect needs Android 9+ and Google services | ✅ |
 | Speed | ✅ under 5 min after an export | ❌ about every 3 hours, or a manual button | ✅ right after entry |
 | No action needed from you | ❌ export from PICOOC | ✅ | ❌ every weigh-in typed by hand |
+| No typing mistakes | ✅ data is taken from PICOOC as is | ✅ | ❌ easy to mistype the weight, date or time |
 | Weight | ✅ | ✅ | ✅ |
 | Body fat % | ✅ | ✅ | ❌ |
 | Lean mass (in the muscle mass field) | ✅ | ✅ | ❌ |
@@ -255,6 +256,8 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 | New data notifications | ✅ Telegram | ❌ | ❌ |
 | Other scales and monitors | ❌ PICOOC only | ✅ anything in Health Connect, plus Bluetooth BP monitors | ✅ any |
 | No infrastructure of your own | ❌ needs a server and a mailbox | ❌ needs a phone with Android 9+ and Google services; the app is installed and updated by hand from GitHub | ✅ |
+
+Manual entry looks the simplest, but it actually takes the most steps: open Garmin Connect, find weight, type the number, date and time — after every single weigh-in. A PICOOC export is a few taps once a month, and it carries over the whole history with no typos.
 
 Extra Health Garmin only gets what PICOOC writes to Health Connect, and for body composition that's just weight, body fat % and lean mass. Both tools put lean mass into Garmin's muscle mass field (why — see [Good to know](#good-to-know)).
 
