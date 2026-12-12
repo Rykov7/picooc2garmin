@@ -191,14 +191,20 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 | Phone battery, RAM, CPU | Not used | Used constantly in the background |
 | Speed | ≤ 5 min after an export | About every 3 hours, or a manual button |
 | What you do | Tap export in PICOOC | Nothing |
-| Weight, body fat %, muscle mass | ✅ | ✅ |
-| Bone mass, body water %, BMR | ✅ | ❌ PICOOC doesn't write them to Health Connect |
-| Visceral fat | ✅ | ❌ Health Connect has no such field |
-| BMI | ✅ from PICOOC | ✅ calculated from height |
+| Weight | ✅ | ✅ |
+| Body fat % | ✅ | ✅ |
+| Muscle mass | ✅ | ✅ |
+| BMI | ✅ | ✅ |
+| Bone mass | ✅ | ❌ |
+| Body water % | ✅ | ❌ |
+| Visceral fat | ✅ | ❌ |
+| BMR | ✅ | ❌ |
 | Blood pressure | ✅ | ✅ |
 | Notifications | ✅ Telegram | On the phone |
 | Other scales and monitors | ❌ PICOOC only | ✅ anything in Health Connect, plus Bluetooth BP monitors |
 | Infrastructure | A server and a mailbox | None |
+
+Extra Health Garmin only gets what PICOOC writes to Health Connect, and for body composition that's just weight, body fat % and lean mass.
 
 If you want to keep your phone free of background work a server can do, this bot is the lighter choice for the phone.
 
