@@ -9,8 +9,8 @@ python -m venv .venv
 .venv\Scripts\pip install --no-deps .
 
 :: every time: export from PICOOC, download the files from the e-mail, then
-windows\picooc_to_garmin.bat            :: picks up the latest exports from Downloads
-windows\picooc_to_garmin.bat --dry-run  :: only show what would be uploaded
+windows\upload.bat            :: picks up the latest exports from Downloads
+windows\upload.bat --dry-run  :: only show what would be uploaded
 ```
 
 The first run asks for your Garmin e-mail and password; tokens are saved to `%USERPROFILE%\.garminconnect`.

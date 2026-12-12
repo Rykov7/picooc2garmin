@@ -1,12 +1,12 @@
 <div align="center">
 
-# 🔄 picooc-garmin-sync
+# 🔄 picooc2garmin
 
 **Your PICOOC scale and blood pressure monitor — in Garmin Connect.**
 Export your data from the PICOOC app to e-mail, and within minutes your scale weigh-ins and blood pressure monitor readings show up in Garmin Connect with as much detail as Garmin can store. Weight and blood pressure are exported separately, but every export contains the full history, so once a month is enough.
 
-[![Docker image](https://github.com/Rykov7/picooc-garmin-sync/actions/workflows/docker.yml/badge.svg)](https://github.com/Rykov7/picooc-garmin-sync/actions/workflows/docker.yml)
-[![ghcr.io](https://img.shields.io/badge/ghcr.io-picooc--garmin--sync-2496ED?logo=docker&logoColor=white)](https://github.com/Rykov7/picooc-garmin-sync/pkgs/container/picooc-garmin-sync)
+[![Docker image](https://github.com/Rykov7/picooc2garmin/actions/workflows/docker.yml/badge.svg)](https://github.com/Rykov7/picooc2garmin/actions/workflows/docker.yml)
+[![ghcr.io](https://img.shields.io/badge/ghcr.io-picooc2garmin-2496ED?logo=docker&logoColor=white)](https://github.com/Rykov7/picooc2garmin/pkgs/container/picooc2garmin)
 ![Python](https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -36,7 +36,7 @@ Export your data from the PICOOC app to e-mail, and within minutes your scale we
 PICOOC has no Garmin integration, but it can e-mail you an export of your data.
 This bot reads those e-mails and uploads to Garmin Connect only the measurements that aren't there yet.
 
-<p align="center">📱 <b>PICOOC</b> app → 📬 e-mail → 🤖 <b>picooc-garmin-sync</b> → ⌚ <b>Garmin Connect</b></p>
+<p align="center">📱 <b>PICOOC</b> app → 📬 e-mail → 🤖 <b>picooc2garmin</b> → ⌚ <b>Garmin Connect</b></p>
 
 | | Synced to Garmin |
 |---|---|
@@ -73,16 +73,21 @@ You need a server with Docker, a mailbox that receives the PICOOC exports (the e
 
 ### Portainer
 
-1. **Stacks → Add stack → Web editor**, paste [`compose.yaml`](compose.yaml).
-2. Fill in the **Environment variables** (see [Configuration](#configuration)).
+1. **Stacks → Add stack → Repository**:
+   - **Repository URL**: `https://github.com/Rykov7/picooc2garmin`
+   - **Repository reference**: `refs/heads/main`
+   - **Compose path**: `compose.yaml`
+2. Fill in the **Environment variables** (see [Configuration](#configuration)) — only `IMAP_USER` and `IMAP_PASSWORD` are required. **Advanced mode** lets you paste them as `NAME=value` lines.
 3. **Deploy the stack**, then [sign in to Garmin](#garmin-sign-in).
 
-To update: **Pull and redeploy**.
+To update: **Pull and redeploy** on the stack, with re-pulling the image turned on.
+
+If Portainer can't reach GitHub, pick **Web editor** instead of **Repository** and paste [`compose.yaml`](compose.yaml).
 
 ### Docker Compose
 
 ```sh
-curl -O https://raw.githubusercontent.com/Rykov7/picooc-garmin-sync/main/compose.yaml
+curl -O https://raw.githubusercontent.com/Rykov7/picooc2garmin/main/compose.yaml
 cat > .env <<'EOF'
 IMAP_USER=name@mail.ru
 IMAP_PASSWORD=app-password
@@ -97,14 +102,14 @@ To update: `docker compose pull && docker compose up -d`.
 Once, after the first start:
 
 ```sh
-docker exec -it picooc-sync picooc-garmin-login
+docker exec -it picooc2garmin signin
 ```
 
-(in Portainer: container → **Console** → `/bin/sh` → `picooc-garmin-login`)
+(in Portainer: container → **Console** → `/bin/sh` → `signin`)
 
 Enter your Garmin e-mail, password and the code Garmin e-mails you.
 The code often doesn't arrive the first time: press **Enter** on an empty line to request a new one. You can also request it by signing in at connect.garmin.com in a private browser tab — that code works here too.
-The password is not stored — only the session tokens, in the `garmin_tokens` volume. They last for months; when they expire, run `picooc-garmin-login` again — the bot picks up the new session by itself.
+The password is not stored — only the session tokens, in the `garmin_tokens` volume. They last for months; when they expire, run `signin` again — the bot picks up the new session by itself.
 
 ## Configuration
 
@@ -235,7 +240,7 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 
 ### Compared to Extra Health Garmin and manual entry
 
-| | picooc-garmin-sync | Extra Health Garmin | Manual entry in Garmin |
+| | picooc2garmin | Extra Health Garmin | Manual entry in Garmin |
 |---|---|---|---|
 | Phone not involved in the sync | ✅ only the PICOOC app itself is needed | ❌ the app runs constantly in the background | ✅ can be entered on the web |
 | Doesn't use phone battery, RAM and CPU | ✅ | ❌ | ✅ |
@@ -294,7 +299,7 @@ Example: re-upload all weight data (Windows, from the repository root):
 .venv\Scripts\python.exe tools\delete_weight.py "%USERPROFILE%\Downloads\Health data file.xlsx" --apply
 
 :: 3. upload again from the same file
-windows\picooc_to_garmin.bat "%USERPROFILE%\Downloads\Health data file.xlsx"
+windows\upload.bat "%USERPROFILE%\Downloads\Health data file.xlsx"
 ```
 
 Instead of step 3 you can export from PICOOC again: the bot uploads everything that's missing.

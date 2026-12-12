@@ -1,4 +1,4 @@
-"""picooc-garmin-sync — следит за почтовым ящиком и прогоняет выгрузки PICOOC через синхронизацию.
+"""picooc2garmin — следит за почтовым ящиком и прогоняет выгрузки PICOOC через синхронизацию.
 
 Переменные окружения:
   IMAP_USER, IMAP_PASSWORD  — ящик и пароль для внешнего приложения
@@ -39,7 +39,7 @@ TZ = ZoneInfo(TZ_NAME)
 VERSION = (os.environ.get("APP_VERSION") or __version__)[:7]
 KEEP = int(os.environ.get("KEEP_EMAILS") or 10)
 GARMIN_CHECK_EVERY = dt.timedelta(hours=24)
-LOGIN_CMD = "docker exec -it picooc-sync picooc-garmin-login"
+LOGIN_CMD = "docker exec -it picooc2garmin signin"
 FAILED = set()   # UID писем с ошибкой — до перезапуска не повторяем
 
 # ---------- оформление ----------

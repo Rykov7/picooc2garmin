@@ -35,7 +35,7 @@ def check_tokens(tokens: str) -> None:
             f"нет доступа к {unreadable[0]} — файлы сессии принадлежат другому пользователю "
             "(например, том создан старой версией, работавшей от root). Исправить: "
             "docker run --rm -u 0 --entrypoint chown -v <том с токенами>:/tokens "
-            "ghcr.io/rykov7/picooc-garmin-sync -R 10001 /tokens")
+            "ghcr.io/rykov7/picooc2garmin -R 10001 /tokens")
 
 
 def connect(interactive: bool | None = None) -> Garmin:

@@ -1,8 +1,8 @@
-# picooc-garmin-sync — https://github.com/Rykov7/picooc-garmin-sync
+# picooc2garmin — https://github.com/Rykov7/picooc2garmin
 services:
-  picooc-sync:
-    image: ghcr.io/rykov7/picooc-garmin-sync:latest
-    container_name: picooc-sync
+  picooc2garmin:
+    image: ghcr.io/rykov7/picooc2garmin:latest
+    container_name: picooc2garmin
     restart: unless-stopped
     environment:
       IMAP_USER: ${IMAP_USER}                  # mailbox that receives Picooc exports

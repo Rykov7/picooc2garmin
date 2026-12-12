@@ -13,13 +13,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      # The repository uses SHA-256 object format, which actions/checkout doesn't support yet
-      - name: Checkout
-        run: |
-          git init -q --object-format=sha256 .
-          git remote add origin "https://github.com/${{ github.repository }}"
-          git fetch -q --depth 1 origin "${{ github.sha }}"
-          git checkout -q FETCH_HEAD
+      - uses: actions/checkout@v4
 
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
@@ -33,7 +27,7 @@ jobs:
       - uses: docker/metadata-action@v5
         id: meta
         with:
-          images: ghcr.io/rykov7/picooc-garmin-sync
+          images: ghcr.io/rykov7/picooc2garmin
           tags: |
             type=raw,value=latest
             type=sha,format=short

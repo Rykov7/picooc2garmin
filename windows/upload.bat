@@ -4,13 +4,13 @@ chcp 65001 >nul
 set PYTHONUTF8=1
 cd /d "%~dp0.."
 
-if not exist ".venv\Scripts\picooc-to-garmin.exe" (
+if not exist ".venv\Scripts\upload.exe" (
     echo Not installed. See windows\README.md
     pause
     exit /b 1
 )
 
-".venv\Scripts\picooc-to-garmin.exe" %*
+".venv\Scripts\upload.exe" %*
 
 echo.
 pause

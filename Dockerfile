@@ -23,4 +23,4 @@ ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
 
 VOLUME /tokens
-ENTRYPOINT ["picooc-garmin-sync"]
+ENTRYPOINT ["watcher"]

@@ -1,12 +1,12 @@
 <div align="center">
 
-# 🔄 picooc-garmin-sync
+# 🔄 picooc2garmin
 
 **Весы и тонометр PICOOC — в Garmin Connect.**
 Сделайте в приложении PICOOC выгрузку данных на почту — и через несколько минут взвешивания с весов и замеры давления с тонометра появятся в Garmin Connect, с максимально полным набором данных, которые Garmin умеет хранить. Вес и давление выгружаются отдельно, но в каждой выгрузке вся история, так что достаточно делать это раз в месяц.
 
-[![Docker image](https://github.com/Rykov7/picooc-garmin-sync/actions/workflows/docker.yml/badge.svg)](https://github.com/Rykov7/picooc-garmin-sync/actions/workflows/docker.yml)
-[![ghcr.io](https://img.shields.io/badge/ghcr.io-picooc--garmin--sync-2496ED?logo=docker&logoColor=white)](https://github.com/Rykov7/picooc-garmin-sync/pkgs/container/picooc-garmin-sync)
+[![Docker image](https://github.com/Rykov7/picooc2garmin/actions/workflows/docker.yml/badge.svg)](https://github.com/Rykov7/picooc2garmin/actions/workflows/docker.yml)
+[![ghcr.io](https://img.shields.io/badge/ghcr.io-picooc2garmin-2496ED?logo=docker&logoColor=white)](https://github.com/Rykov7/picooc2garmin/pkgs/container/picooc2garmin)
 ![Python](https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -36,7 +36,7 @@
 PICOOC не умеет синхронизироваться с Garmin, но умеет присылать выгрузку данных на почту.
 Бот читает эти письма и загружает в Garmin Connect только те измерения, которых там ещё нет.
 
-<p align="center">📱 приложение <b>PICOOC</b> → 📬 почта → 🤖 <b>picooc-garmin-sync</b> → ⌚ <b>Garmin Connect</b></p>
+<p align="center">📱 приложение <b>PICOOC</b> → 📬 почта → 🤖 <b>picooc2garmin</b> → ⌚ <b>Garmin Connect</b></p>
 
 | | Что попадает в Garmin |
 |---|---|
@@ -73,16 +73,21 @@ PICOOC не умеет синхронизироваться с Garmin, но ум
 
 ### Portainer
 
-1. **Stacks → Add stack → Web editor**, вставьте [`compose.yaml`](compose.yaml).
-2. Заполните **Environment variables** (см. [Настройки](#настройки)).
+1. **Stacks → Add stack → Repository**:
+   - **Repository URL**: `https://github.com/Rykov7/picooc2garmin`
+   - **Repository reference**: `refs/heads/main`
+   - **Compose path**: `compose.yaml`
+2. Заполните **Environment variables** (см. [Настройки](#настройки)) — обязательны только `IMAP_USER` и `IMAP_PASSWORD`. В режиме **Advanced mode** их можно вставить списком `ИМЯ=значение`.
 3. **Deploy the stack**, затем [войдите в Garmin](#вход-в-garmin).
 
-Обновление: **Pull and redeploy**.
+Обновление: в стеке **Pull and redeploy** с включённым скачиванием свежего образа.
+
+Если Portainer не может достучаться до GitHub, вместо **Repository** выберите **Web editor** и вставьте содержимое [`compose.yaml`](compose.yaml).
 
 ### Docker Compose
 
 ```sh
-curl -O https://raw.githubusercontent.com/Rykov7/picooc-garmin-sync/main/compose.yaml
+curl -O https://raw.githubusercontent.com/Rykov7/picooc2garmin/main/compose.yaml
 cat > .env <<'EOF'
 IMAP_USER=name@mail.ru
 IMAP_PASSWORD=пароль-приложения
@@ -97,14 +102,14 @@ docker compose up -d
 Один раз после первого запуска:
 
 ```sh
-docker exec -it picooc-sync picooc-garmin-login
+docker exec -it picooc2garmin signin
 ```
 
-(в Portainer: контейнер → **Console** → `/bin/sh` → `picooc-garmin-login`)
+(в Portainer: контейнер → **Console** → `/bin/sh` → `signin`)
 
 Введите email и пароль Garmin и код, который Garmin пришлёт на почту.
 С первого раза код часто не приходит: нажмите **Enter** на пустой строке, чтобы запросить новый. Код можно запросить и в браузере, войдя на connect.garmin.com в приватной вкладке, — он тоже подойдёт.
-Пароль не сохраняется — только токены сессии, в томе `garmin_tokens`. Они живут месяцами; когда истекут, снова выполните `picooc-garmin-login` — бот сам подхватит новую сессию.
+Пароль не сохраняется — только токены сессии, в томе `garmin_tokens`. Они живут месяцами; когда истекут, снова выполните `signin` — бот сам подхватит новую сессию.
 
 ## Настройки
 
@@ -235,7 +240,7 @@ server {
 
 ### Сравнение с Extra Health Garmin и ручным вводом
 
-| | picooc-garmin-sync | Extra Health Garmin | Ручной ввод в Garmin |
+| | picooc2garmin | Extra Health Garmin | Ручной ввод в Garmin |
 |---|---|---|---|
 | Телефон не участвует в синхронизации | ✅ нужно только само приложение PICOOC | ❌ приложение постоянно работает в фоне | ✅ можно вводить в веб-версии |
 | Не тратит батарею, память и процессор телефона | ✅ | ❌ | ✅ |
@@ -294,7 +299,7 @@ Extra Health Garmin получает только то, что PICOOC пишет
 .venv\Scripts\python.exe tools\delete_weight.py "%USERPROFILE%\Downloads\Файл данных о здоровье.xlsx" --apply
 
 :: 3. загрузить заново из того же файла
-windows\picooc_to_garmin.bat "%USERPROFILE%\Downloads\Файл данных о здоровье.xlsx"
+windows\upload.bat "%USERPROFILE%\Downloads\Файл данных о здоровье.xlsx"
 ```
 
 Вместо шага 3 можно снова сделать экспорт в PICOOC: бот загрузит всё, чего не хватает.

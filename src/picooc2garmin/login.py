@@ -1,4 +1,4 @@
-"""picooc-garmin-login — разовый вход в Garmin, токены сохраняются в $GARMIN_TOKENS."""
+"""signin — разовый вход в Garmin, токены сохраняются в $GARMIN_TOKENS."""
 from .garmin import login_interactive, tokens_path
 
 

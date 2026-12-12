@@ -7,15 +7,15 @@ PICOOC всегда вся история, поэтому любая свежа�
     .venv\\Scripts\\python.exe tools\\delete_weight.py "Health data file.xlsx"            # проверка
     .venv\\Scripts\\python.exe tools\\delete_weight.py "Health data file.xlsx" --apply    # удаление
 
-После удаления загрузите данные заново: windows\\picooc_to_garmin.bat или новый экспорт в PICOOC.
+После удаления загрузите данные заново: windows\\upload.bat или новый экспорт в PICOOC.
 """
 import sys
 import time
 
 import pandas as pd
 
-from picooc_garmin_sync.garmin import connect
-from picooc_garmin_sync.sync import chunks, load_exports
+from picooc2garmin.garmin import connect
+from picooc2garmin.sync import chunks, load_exports
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 apply = "--apply" in sys.argv

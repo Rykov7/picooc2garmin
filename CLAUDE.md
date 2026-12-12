@@ -6,13 +6,13 @@ Brand spelling in prose, logs and messages: **PICOOC** (all caps, as in the inte
 
 ## Layout
 
-Installable package `src/picooc_garmin_sync/`, console scripts declared in `pyproject.toml`:
+Installable package `src/picooc2garmin/`, console scripts declared in `pyproject.toml` (short names on purpose; `sync` and `login` are taken by system commands, so don't use them):
 
 | Command | Module | Purpose |
 |---|---|---|
-| `picooc-garmin-sync` | `watcher.py` | Mail bot, container `ENTRYPOINT`: banner, IMAP polling, sync per e-mail |
-| `picooc-garmin-login` | `login.py` | Interactive Garmin sign-in, tokens → `$GARMIN_TOKENS` |
-| `picooc-to-garmin` | `sync.py` | Manual sync CLI. Flags: `--dry-run`, `--yes` |
+| `watcher` | `watcher.py` | Mail bot, container `ENTRYPOINT`: banner, IMAP polling, sync per e-mail |
+| `signin` | `login.py` | Interactive Garmin sign-in, tokens → `$GARMIN_TOKENS` |
+| `upload` | `sync.py` | Manual sync CLI. Flags: `--dry-run`, `--yes` |
 
 - `env.py` — `flag()` for boolean env vars (true/1/yes/on/да, false/0/no/off/нет), used by `notify.py` and `sync.py`.
 - `garmin.py` — shared login (tokens first, interactive fallback only with a TTY).
@@ -37,7 +37,7 @@ Installable package `src/picooc_garmin_sync/`, console scripts declared in `pypr
 ## Garmin
 
 - Access via unofficial `python-garminconnect` (browser-like login; Cloudflare-sensitive, may break — first fix is upgrading the library).
-- 2FA by e-mail is mandatory and can't be disabled. The code often doesn't arrive on the first try: empty input in `picooc-garmin-login` restarts the login so Garmin sends a new code (`_ResendCode` is a `BaseException` on purpose — the library wraps any `Exception` from the MFA prompt). A code requested from a browser login (private tab) also works.
+- 2FA by e-mail is mandatory and can't be disabled. The code often doesn't arrive on the first try: empty input in `signin` restarts the login so Garmin sends a new code (`_ResendCode` is a `BaseException` on purpose — the library wraps any `Exception` from the MFA prompt). A code requested from a browser login (private tab) also works.
 - FIT/weigh-in uploads **never replace** existing entries — re-uploading creates duplicates. Dedup is ours: match by timestamp ±2 min before uploading. Never add delete logic to the bot.
 - `get_weigh_ins` range works in ≤365-day chunks, blood pressure in 90-day chunks.
 
@@ -58,8 +58,9 @@ Installable package `src/picooc_garmin_sync/`, console scripts declared in `pypr
 
 ## Build & release
 
-- Image is built **only by GitHub Actions** → `ghcr.io/rykov7/picooc-garmin-sync:latest` (amd64 + arm64). The user's Portainer can't build images.
-- The repository uses the **SHA-256 object format**: `actions/checkout` doesn't support it, so the workflow does a manual `git init --object-format=sha256` + fetch. Keep it.
+- Image is built **only by GitHub Actions** → `ghcr.io/rykov7/picooc2garmin:latest` (amd64 + arm64). The user's Portainer can't build images.
+- The repository is SHA-1 (standard). It replaced an earlier SHA-256 repo `picooc-garmin-sync`, which broke `actions/checkout` and Portainer's Repository stacks — never create SHA-256 repos.
+- Portainer deploys straight from the repository (Stacks → Repository, `compose.yaml`); keep `compose.yaml` self-contained with every setting as `${VAR:-default}`.
 - Image name must be lowercase (`rykov7`, while the GitHub owner is `Rykov7`).
 - Base image `python:3.14-slim-trixie`; runs as non-root user `app` (uid 10001), `/tokens` owned by it.
 - Dependencies, pip-tools style: `requirements/requirements.in` is the single source (also read by `pyproject.toml` via dynamic dependencies). Regenerate pins with
@@ -70,4 +71,4 @@ Installable package `src/picooc_garmin_sync/`, console scripts declared in `pypr
 
 ## Testing
 
-No test suite. Install the package into a venv (`pip install -r requirements/requirements.txt && pip install --no-deps .`), put a stub `garminconnect` module on `PYTHONPATH` (fake `Garmin` with `login`, `get_full_name`, `get_latest_weight`, `get_weigh_ins`, `get_blood_pressure`, `add_body_composition`, `set_blood_pressure`) and use a real PICOOC export: run `picooc-to-garmin --dry-run`, call `watcher.process(imap, uid)` / `watcher.delete_older(imap)` with a fake IMAP object implementing `uid('FETCH'|'STORE'|'SEARCH')` and `expunge()`, and replace `notify._api` with a fake to capture Telegram messages.
+No test suite. Install the package into a venv (`pip install -r requirements/requirements.txt && pip install --no-deps .`), put a stub `garminconnect` module on `PYTHONPATH` (fake `Garmin` with `login`, `get_full_name`, `get_latest_weight`, `get_weigh_ins`, `get_blood_pressure`, `add_body_composition`, `set_blood_pressure`) and use a real PICOOC export: run `upload --dry-run`, call `watcher.process(imap, uid)` / `watcher.delete_older(imap)` with a fake IMAP object implementing `uid('FETCH'|'STORE'|'SEARCH')` and `expunge()`, and replace `notify._api` with a fake to capture Telegram messages.
