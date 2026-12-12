@@ -60,7 +60,7 @@ Installable package `src/picooc2garmin/`, console scripts declared in `pyproject
 
 - Image is built **only by GitHub Actions** → `ghcr.io/rykov7/picooc2garmin:latest` (amd64 + arm64). The user's Portainer can't build images.
 - The repository is SHA-1 (standard). It replaced an earlier SHA-256 repo `picooc-garmin-sync`, which broke `actions/checkout` and Portainer's Repository stacks — never create SHA-256 repos.
-- Portainer deploys straight from the repository (Stacks → Repository, `compose.yaml`); keep `compose.yaml` self-contained with every setting as `${VAR:-default}`.
+- Portainer deploys straight from the repository (Stacks → Repository, `compose.yaml`); keep `compose.yaml` self-contained with every setting as `${VAR:-default}`, and `.env.example` (plain `NAME=value`, no comments — users paste it into Portainer's Advanced mode) in sync with it. `pull_policy: always` replaces Portainer's paid Re-pull image option when polling redeploys.
 - Image name must be lowercase (`rykov7`, while the GitHub owner is `Rykov7`).
 - Base image `python:3.14-slim-trixie`; runs as non-root user `app` (uid 10001), `/tokens` owned by it.
 - Dependencies, pip-tools style: `requirements/requirements.in` is the single source (also read by `pyproject.toml` via dynamic dependencies). Regenerate pins with

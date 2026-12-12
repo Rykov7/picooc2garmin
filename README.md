@@ -73,14 +73,25 @@ You need a server with Docker, a mailbox that receives the PICOOC exports (the e
 
 ### Portainer
 
-1. **Stacks → Add stack → Repository**:
-   - **Repository URL**: `https://github.com/Rykov7/picooc2garmin`
-   - **Repository reference**: `refs/heads/main`
-   - **Compose path**: `compose.yaml`
-2. Fill in the **Environment variables** (see [Configuration](#configuration)) — only `IMAP_USER` and `IMAP_PASSWORD` are required. **Advanced mode** lets you paste them as `NAME=value` lines.
-3. **Deploy the stack**, then [sign in to Garmin](#garmin-sign-in).
+These steps are for Portainer 2.45 Community Edition — everything below works in the free version.
 
-To update: **Pull and redeploy** on the stack, with re-pulling the image turned on.
+**1. Source (once).** You can't type the repository URL straight into the stack — create a source first:
+
+1. **Stacks → Add stack → Repository → Create new source**.
+2. **Source name**: `picooc2garmin`.
+3. **Repository URL**: `https://github.com/Rykov7/picooc2garmin`.
+4. **Authentication** — turn it off (it's on by default, and the repository is public). Leave **Skip TLS verification** alone.
+5. **Enable polling** — turn it on and set a **Fetch interval**, e.g. `1h` (format: `300s`, `5m`, `1h30m`, `7d`). Portainer will then keep the stack up to date by itself.
+6. Click **Continue** in the bottom right corner, then **Create** on the **Access control** step. The source shows up in **GitOps Sources** as **Healthy**.
+
+**2. Stack.**
+
+1. **Stacks → Add stack → Repository**, pick `picooc2garmin` as the **Source**.
+2. **Repository reference**: `refs/heads/main`, **Compose path**: `compose.yaml`. No webhook needed.
+3. **Environment variables → Advanced mode**: paste the contents of [`.env.example`](.env.example) — every variable gets its default. Fill in `IMAP_USER` and `IMAP_PASSWORD` (see [Configuration](#configuration)); delete the lines you don't need.
+4. **Deploy the stack**, then [sign in to Garmin](#garmin-sign-in).
+
+**Updates.** With polling on, Portainer notices a new commit and redeploys the stack, and `pull_policy: always` in `compose.yaml` makes it pull the fresh image — Portainer's paid *Re-pull image* option isn't needed. By hand: **Pull and redeploy**.
 
 If Portainer can't reach GitHub, pick **Web editor** instead of **Repository** and paste [`compose.yaml`](compose.yaml).
 
@@ -88,10 +99,8 @@ If Portainer can't reach GitHub, pick **Web editor** instead of **Repository** a
 
 ```sh
 curl -O https://raw.githubusercontent.com/Rykov7/picooc2garmin/main/compose.yaml
-cat > .env <<'EOF'
-IMAP_USER=name@mail.ru
-IMAP_PASSWORD=app-password
-EOF
+curl -o .env https://raw.githubusercontent.com/Rykov7/picooc2garmin/main/.env.example
+nano .env   # fill in IMAP_USER and IMAP_PASSWORD
 docker compose up -d
 ```
 

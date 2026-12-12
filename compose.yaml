@@ -1,9 +1,11 @@
 # picooc2garmin — https://github.com/Rykov7/picooc2garmin
+# All settings with defaults: .env.example
 services:
   picooc2garmin:
     image: ghcr.io/rykov7/picooc2garmin:latest
     container_name: picooc2garmin
     restart: unless-stopped
+    pull_policy: always                        # fetch the fresh :latest on every (re)deploy
     environment:
       IMAP_USER: ${IMAP_USER}                  # mailbox that receives Picooc exports
       IMAP_PASSWORD: ${IMAP_PASSWORD}          # app password for that mailbox

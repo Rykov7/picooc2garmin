@@ -73,14 +73,25 @@ PICOOC 没有与 Garmin 的集成，但可以把数据导出发送到你的邮�
 
 ### Portainer
 
-1. **Stacks → Add stack → Repository**：
-   - **Repository URL**：`https://github.com/Rykov7/picooc2garmin`
-   - **Repository reference**：`refs/heads/main`
-   - **Compose path**：`compose.yaml`
-2. 填写 **Environment variables**（见[配置](#配置)）——只有 `IMAP_USER` 和 `IMAP_PASSWORD` 是必填的。在 **Advanced mode** 中可以按 `名称=值` 的格式逐行粘贴。
-3. 点击 **Deploy the stack**，然后[登录 Garmin](#登录-garmin)。
+以下步骤适用于 Portainer 2.45 社区版（Community Edition）——全部功能在免费版中都可用。
 
-更新：在 stack 中点击 **Pull and redeploy**，并开启重新拉取镜像。
+**1. 源（只需一次）。** 不能直接在 stack 中填写仓库地址，需要先创建一个源：
+
+1. **Stacks → Add stack → Repository → Create new source**。
+2. **Source name**：`picooc2garmin`。
+3. **Repository URL**：`https://github.com/Rykov7/picooc2garmin`。
+4. **Authentication**——关闭（默认是开启的，而本仓库是公开的）。**Skip TLS verification** 保持不变。
+5. **Enable polling**——开启并设置 **Fetch interval**，例如 `1h`（格式：`300s`、`5m`、`1h30m`、`7d`）。这样 Portainer 会自动更新 stack。
+6. 点击右下角的 **Continue**，在 **Access control** 步骤中点击 **Create**。该源会出现在 **GitOps Sources** 中，状态为 **Healthy**。
+
+**2. Stack。**
+
+1. **Stacks → Add stack → Repository**，在 **Source** 中选择 `picooc2garmin`。
+2. **Repository reference**：`refs/heads/main`，**Compose path**：`compose.yaml`。不需要 Webhook。
+3. **Environment variables → Advanced mode**：粘贴 [`.env.example`](.env.example) 的内容——所有变量都会填入默认值。填写 `IMAP_USER` 和 `IMAP_PASSWORD`（见[配置](#配置)），不需要的行可以删除。
+4. 点击 **Deploy the stack**，然后[登录 Garmin](#登录-garmin)。
+
+**更新。** 开启 polling 后，Portainer 会发现新的提交并重新部署 stack，而 `compose.yaml` 中的 `pull_policy: always` 会让它拉取最新镜像——不需要 Portainer 的付费选项 *Re-pull image*。手动更新：**Pull and redeploy**。
 
 如果 Portainer 无法访问 GitHub，可以选择 **Web editor** 代替 **Repository**，粘贴 [`compose.yaml`](compose.yaml) 的内容。
 
@@ -88,10 +99,8 @@ PICOOC 没有与 Garmin 的集成，但可以把数据导出发送到你的邮�
 
 ```sh
 curl -O https://raw.githubusercontent.com/Rykov7/picooc2garmin/main/compose.yaml
-cat > .env <<'EOF'
-IMAP_USER=name@example.com
-IMAP_PASSWORD=应用专用密码
-EOF
+curl -o .env https://raw.githubusercontent.com/Rykov7/picooc2garmin/main/.env.example
+nano .env   # 填写 IMAP_USER 和 IMAP_PASSWORD
 docker compose up -d
 ```
 

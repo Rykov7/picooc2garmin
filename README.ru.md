@@ -73,25 +73,34 @@ PICOOC не умеет синхронизироваться с Garmin, но ум
 
 ### Portainer
 
-1. **Stacks → Add stack → Repository**:
-   - **Repository URL**: `https://github.com/Rykov7/picooc2garmin`
-   - **Repository reference**: `refs/heads/main`
-   - **Compose path**: `compose.yaml`
-2. Заполните **Environment variables** (см. [Настройки](#настройки)) — обязательны только `IMAP_USER` и `IMAP_PASSWORD`. В режиме **Advanced mode** их можно вставить списком `ИМЯ=значение`.
-3. **Deploy the stack**, затем [войдите в Garmin](#вход-в-garmin).
+Инструкция для Portainer 2.45 Community Edition — всё ниже работает в бесплатной версии.
 
-Обновление: в стеке **Pull and redeploy** с включённым скачиванием свежего образа.
+**1. Источник (один раз).** Адрес репозитория нельзя вписать прямо в стек — сначала создаётся источник:
 
-Если Portainer не может достучаться до GitHub, вместо **Repository** выберите **Web editor** и вставьте содержимое [`compose.yaml`](compose.yaml).
+1. **Stacks → Add stack → Repository → Create new source**.
+2. **Source name**: `picooc2garmin`.
+3. **Repository URL**: `https://github.com/Rykov7/picooc2garmin`.
+4. **Authentication** — выключите (по умолчанию включена, а репозиторий публичный). **Skip TLS verification** не трогайте.
+5. **Enable polling** — включите и укажите **Fetch interval**, например `1h` (формат: `300s`, `5m`, `1h30m`, `7d`). Так Portainer сам будет обновлять стек.
+6. Нажмите **Continue** в правом нижнем углу, на шаге **Access control** — **Create**. Источник появится в **GitOps Sources** со статусом **Healthy**.
+
+**2. Стек.**
+
+1. **Stacks → Add stack → Repository**, в **Source** выберите `picooc2garmin`.
+2. **Repository reference**: `refs/heads/main`, **Compose path**: `compose.yaml`. Webhook не нужен.
+3. **Environment variables → Advanced mode**: вставьте содержимое [`.env.example`](.env.example) — все переменные заполнятся значениями по умолчанию. Впишите `IMAP_USER` и `IMAP_PASSWORD` (см. [Настройки](#настройки)), лишние строки можно удалить.
+4. **Deploy the stack**, затем [войдите в Garmin](#вход-в-garmin).
+
+**Обновление.** С включённым polling Portainer сам заметит новый коммит и пересоздаст стек, а `pull_policy: always` в `compose.yaml` заставляет при этом скачать свежий образ — платная опция Portainer *Re-pull image* не нужна. Вручную: **Pull and redeploy**.
+
+Если Portainer не может достучаться до GitHub, выберите **Web editor** вместо **Repository** и вставьте содержимое [`compose.yaml`](compose.yaml).
 
 ### Docker Compose
 
 ```sh
 curl -O https://raw.githubusercontent.com/Rykov7/picooc2garmin/main/compose.yaml
-cat > .env <<'EOF'
-IMAP_USER=name@mail.ru
-IMAP_PASSWORD=пароль-приложения
-EOF
+curl -o .env https://raw.githubusercontent.com/Rykov7/picooc2garmin/main/.env.example
+nano .env   # впишите IMAP_USER и IMAP_PASSWORD
 docker compose up -d
 ```
 
