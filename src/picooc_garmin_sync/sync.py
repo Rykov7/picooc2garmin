@@ -20,6 +20,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
+from .env import flag
 from .garmin import connect
 
 # выгрузки PICOOC без стилей — openpyxl каждый раз предупреждает об этом, шум в логе
@@ -168,16 +169,28 @@ def describe(kind, r):
     return f"{r['Systolic pressure']}/{r['Diastolic pressure']}, пульс {r['Pulse']}"
 
 
+# Поля, которые не совсем совпадают по смыслу с Garmin (см. README → «Полезно знать»).
+UPLOAD_LEAN_MASS = flag("UPLOAD_LEAN_MASS", True)        # сухая масса → «Масса скелетных мышц»
+UPLOAD_VISCERAL_FAT = flag("UPLOAD_VISCERAL_FAT", True)  # индекс PICOOC, шкала не Garmin/Tanita
+
+
 def upload(api, kind, r):
     if kind == "weight":
+        weight, fat = float(r["Body weight(kg)"]), float(r["Body fat(%)"])
+        extra = {}
+        if UPLOAD_LEAN_MASS:
+            # сухая масса = вес − жир, так же PICOOC пишет её в Health Connect
+            extra["muscle_mass"] = round(weight * (100 - fat) / 100, 1)
+        if UPLOAD_VISCERAL_FAT:
+            extra["visceral_fat_rating"] = float(r["Visceral fat index"])
         api.add_body_composition(
             timestamp=r.utc.isoformat(),
-            weight=float(r["Body weight(kg)"]),
-            percent_fat=float(r["Body fat(%)"]),
+            weight=weight,
+            percent_fat=fat,
             percent_hydration=float(r["Water content(%)"]),
             bone_mass=float(r["Bone mass(kg)"]),
-            visceral_fat_rating=float(r["Visceral fat index"]),
             bmi=float(r["BMI"]),
+            **extra,
         )
     else:
         api.set_blood_pressure(

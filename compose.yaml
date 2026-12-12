@@ -12,6 +12,8 @@ services:
       POLL_SECONDS: ${POLL_SECONDS:-300}
       KEEP_EMAILS: ${KEEP_EMAILS:-10}          # processed exports kept per type, 0 = keep all
       TZ: ${TZ:-Europe/Moscow}                 # time zone for logs and blood pressure
+      UPLOAD_LEAN_MASS: ${UPLOAD_LEAN_MASS:-true}        # lean mass → Garmin "Skeletal Muscle Mass" (see README)
+      UPLOAD_VISCERAL_FAT: ${UPLOAD_VISCERAL_FAT:-true}  # PICOOC visceral fat index (PICOOC scale, see README)
       # Telegram notifications (optional)
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_CHAT: ${TELEGRAM_CHAT:-}        # chat id or @username

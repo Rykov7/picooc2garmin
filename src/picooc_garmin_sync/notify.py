@@ -21,6 +21,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from .env import flag
+
 TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
 DEFAULT_API = "api.telegram.org"
 API_URL = (os.environ.get("TELEGRAM_API_URL") or DEFAULT_API).strip().rstrip("/")
@@ -30,13 +32,6 @@ PROXIED = urllib.parse.urlsplit(API_URL).netloc != DEFAULT_API
 CHAT = os.environ.get("TELEGRAM_CHAT", "").strip()
 CACHE = pathlib.Path(os.environ.get("GARMIN_TOKENS") or "~/.garminconnect").expanduser() / "telegram_chat.json"
 
-_TRUE = {"1", "true", "yes", "on", "да"}
-_FALSE = {"0", "false", "no", "off", "нет"}
-
-
-def flag(name: str, default: bool) -> bool:
-    v = os.environ.get(name, "").strip().lower()
-    return True if v in _TRUE else False if v in _FALSE else default
 
 
 ENABLED = {

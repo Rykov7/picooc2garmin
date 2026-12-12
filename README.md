@@ -40,7 +40,8 @@ This bot reads those e-mails and uploads to Garmin Connect only the measurements
 
 | | Synced to Garmin |
 |---|---|
-| ⚖️ **Weight** | weight, body fat %, body water %, bone mass, visceral fat, BMI |
+| ⚖️ **Weight** | weight, body fat %, body water %, bone mass, BMI, visceral fat¹, lean mass as muscle mass¹ |
+| | ¹ can be turned off, see [Good to know](#good-to-know) |
 | 🩺 **Blood pressure** | systolic, diastolic, pulse |
 
 ## How to sync
@@ -114,6 +115,8 @@ The password is not stored — only the session tokens, in the `garmin_tokens` v
 | `IMAP_HOST` | | IMAP server, default `imap.mail.ru` (`imap.gmail.com`, `imap.yandex.ru`, …) |
 | `POLL_SECONDS` | | Mailbox check interval, default `300` |
 | `TZ` | | Time zone for logs and blood pressure times, default `Europe/Moscow`. Any [tz database name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones#List) (copy from the *TZ identifier* column) |
+| `UPLOAD_LEAN_MASS` | | Upload lean body mass into Garmin's "Skeletal Muscle Mass", default `true`. Why this field isn't quite right — see [Good to know](#good-to-know) |
+| `UPLOAD_VISCERAL_FAT` | | Upload visceral fat (on PICOOC's scale, not Garmin's), default `true` |
 | `KEEP_EMAILS` | | Processed export e-mails kept per type (weight / blood pressure), older ones are deleted. Default `10`, `0` keeps all |
 
 ## Notifications
@@ -176,12 +179,24 @@ Telegram itself is checked every hour: if it's unreachable, the log says so in r
   <summary>Where Garmin's visceral fat comes from, and why the scales differ</summary>
 
   - The field dates back to the **Tanita BC-1000** scale (around 2010). It sent data over ANT+ to Forerunner watches and on to Garmin Connect: weight, body fat and water were shown on the watch, and six more metrics — visceral fat, muscle mass, metabolic age and others — were stored in Garmin Connect. That's why Garmin's data format has fields its own Index scales don't measure.
-  - **The visceral fat scale is Tanita's:** 1 to 59, with 1–12 healthy and above 12 excessive. PICOOC uses its own scale: judging by the app, up to 6 is normal, 7–10 "needs attention", 11 and up "requires special attention". The same number can mean different things in Garmin and in PICOOC: by PICOOC's standards 7–9 is already worth watching, by Tanita's it's still healthy. The bot passes PICOOC's number as is, with no conversion — nobody has published an exact mapping between the scales.
-  - **"Muscle mass" has also changed meaning.** For Tanita it was total muscle mass including the water in muscles, close to lean body mass. Garmin Index S2 writes skeletal muscle into the same field. So we treat the current meaning — skeletal muscle, as on Garmin's own scales — as the right one.
+  - **The visceral fat scale is Tanita's:** 1 to 59, with 1–12 healthy and above 12 excessive. PICOOC uses its own scale: judging by the app, up to 6 is normal, 7–10 "needs attention", 11 and up "requires special attention". The same number can mean different things in Garmin and in PICOOC: by PICOOC's standards 7–9 is already worth watching, by Tanita's it's still healthy. The bot passes PICOOC's number as is, with no conversion — nobody has published an exact mapping between the scales. Other manufacturers have yet other scales — Withings, for example, uses 0 to 20.
+  - **"Muscle mass" has also changed meaning.** For Tanita it was total muscle mass including the water in muscles, close to lean body mass. Garmin Index S2 writes skeletal muscle into the same field. There's no single "right" value for this field, so by default the bot follows the Tanita and PICOOC tradition (lean body mass), and with `UPLOAD_LEAN_MASS=false` it leaves the field empty.
   - **Chart jumps when you switch scales are normal.** Every manufacturer calculates body composition with its own formula, so on the day you switch, the fat, water, bone and visceral fat charts will shift. That's not an error but a change of method, like in any statistics after the counting method changes. Compare trends within one period rather than absolute numbers before and after.
 
   </details>
-- 💪 **Muscle mass is not uploaded.** Garmin's field is labelled "Skeletal Muscle Mass": that's how it reads for a Garmin Index S2 scale, where the value is about 38% of body weight — real skeletal muscle. The PICOOC app shows skeletal muscle %, but it isn't in the export. The export's "Muscles %" is everything except fat and bone (about 56 kg at 75.7 kg body weight, versus about 33 kg of skeletal muscle), so it doesn't fit that field.
+- 🫀 **Visceral fat is on PICOOC's scale, not Garmin's** (`UPLOAD_VISCERAL_FAT`, on by default). Garmin's help describes Tanita's scale (1–59, 1–12 healthy), but the field holds PICOOC's index — those explanations don't apply to it. Use PICOOC's ratings:
+
+  | PICOOC index | Rating in the PICOOC app |
+  |---|---|
+  | up to 6 | normal |
+  | 7–10 | needs attention |
+  | 11 and up | requires special attention |
+
+  PICOOC doesn't publish these thresholds — they come from the app's ratings on weigh-ins from 2020–2026, and the boundary between 10 and 11 isn't confirmed. If the field only confuses you in Garmin, turn it off: `UPLOAD_VISCERAL_FAT=false`.
+- 💪 **Garmin's "Skeletal Muscle Mass" gets lean body mass** (`UPLOAD_LEAN_MASS`, on by default). Lean mass = weight − fat, the same number PICOOC itself writes to Health Connect.
+  - *Why it's not quite right.* On Garmin's own Index S2 this field is skeletal muscle, about 38% of body weight. Lean mass is everything except fat — muscles, bones, organs, water — about 78% of body weight. At 75.7 kg and 22% fat the field gets 59.0 kg, while PICOOC puts the same person's skeletal muscle at about 32.7 kg.
+  - *Why we upload it anyway.* The PICOOC export has no skeletal muscle, and Garmin has no other muscle field. In the Tanita days this field held a value close to lean mass. Other tools do the same — Extra Health Garmin, for example, puts Health Connect lean mass here. And most importantly, the chart shows the trend: whether lean mass is growing or going.
+  - *What to keep in mind.* Compare the trend, not the absolute number against skeletal muscle norms. If you switch to a scale that measures real skeletal muscle, the chart drops by almost half — a change of quantity, not lost muscle. Want the field "clean"? Set `UPLOAD_LEAN_MASS=false`.
 
   <details>
   <summary>Why we don't calculate skeletal muscle ourselves</summary>
@@ -217,7 +232,6 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 | What you do | Tap export in PICOOC | Nothing |
 | Weight | ✅ | ✅ |
 | Body fat % | ✅ | ✅ |
-| Skeletal muscle mass | ❌ not in the PICOOC export | ⚠️ wrong value, see below |
 | BMI | ✅ | ✅ |
 | Bone mass | ✅ | ❌ |
 | Body water % | ✅ | ❌ |
@@ -228,16 +242,7 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 | Other scales and monitors | ❌ PICOOC only | ✅ anything in Health Connect, plus Bluetooth BP monitors |
 | Infrastructure | A server and a mailbox | None |
 
-Extra Health Garmin only gets what PICOOC writes to Health Connect, and for body composition that's just weight, body fat % and lean mass.
-
-⚠️ **Extra Health Garmin writes lean body mass into Garmin's skeletal muscle field.** Garmin has no lean-mass field, but these are different things:
-
-- **Lean body mass** is everything except fat: muscles, bones, organs, water. At 75.7 kg and 22% fat that's 59.1 kg.
-- **Skeletal muscle** is only the muscles that move the body. For the same weigh-in PICOOC shows 43.2%, about 32.7 kg.
-
-So Garmin ends up showing about 26 kg more skeletal muscle than there really is. This bot leaves that field empty.
-
-It's not just about accuracy. If you later switch to a Garmin Index or any other scale that measures real skeletal muscle, the Garmin skeletal muscle chart drops by almost half. A small shift when switching scales is normal (see "Where Garmin's visceral fat comes from, and why the scales differ"), but a twofold drop isn't a change of method — it's a different quantity. An empty field avoids that: the history simply starts with the first real measurement.
+Extra Health Garmin only gets what PICOOC writes to Health Connect, and for body composition that's just weight, body fat % and lean mass. Both tools put lean mass into Garmin's muscle mass field (why — see [Good to know](#good-to-know)).
 
 If you want to keep your phone free of background work a server can do, this bot is the lighter choice for the phone.
 
