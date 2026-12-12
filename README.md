@@ -194,8 +194,13 @@ Telegram itself is checked every hour: if it's unreachable, the log says so in r
 
   PICOOC doesn't publish these thresholds — they come from the app's ratings on weigh-ins from 2020–2026, and the boundary between 10 and 11 isn't confirmed. If the field only confuses you in Garmin, turn it off: `UPLOAD_VISCERAL_FAT=false`.
 - 💪 **Garmin's "Skeletal Muscle Mass" gets lean body mass** (`UPLOAD_LEAN_MASS`, on by default). Lean mass = weight − fat, the same number PICOOC itself writes to Health Connect.
-  - *Why it's not quite right.* On Garmin's own Index S2 this field is skeletal muscle, about 38% of body weight. Lean mass is everything except fat — muscles, bones, organs, water — about 78% of body weight. At 75.7 kg and 22% fat the field gets 59.0 kg, while PICOOC puts the same person's skeletal muscle at about 32.7 kg.
-  - *Why we upload it anyway.* The PICOOC export has no skeletal muscle, and Garmin has no other muscle field. In the Tanita days this field held a value close to lean mass. Other tools do the same — Extra Health Garmin, for example, puts Health Connect lean mass here. And most importantly, the chart shows the trend: whether lean mass is growing or going.
+  - *How the two differ.*
+    - **Skeletal muscle** is only the muscles attached to bones — the ones you move with and grow by training. The heart and the smooth muscle of organs aren't included. Typically 35–45% of body weight for men, less for women.
+    - **Lean (fat-free) mass** is everything except fat: skeletal muscle, the heart and other organs, bones, blood and tissue water. Typically 70–85% of body weight.
+
+    At 75.7 kg and 22% fat, lean mass is 59.0 kg, while PICOOC puts the same person's skeletal muscle at about 32.7 kg.
+  - *The field's meaning in Garmin has changed.* In the days of Tanita scales (ANT+, around 2010) it held Tanita's "muscle mass", a value close to lean mass — for example 57.7 kg at 64.8 kg body weight. Today's Garmin Index S2 writes skeletal muscle there and labels the field "Skeletal Muscle Mass", about 38% of body weight.
+  - *Why we upload it anyway.* The PICOOC export has no skeletal muscle, and Garmin has no other muscle field. Other tools do the same — Extra Health Garmin, for example, puts Health Connect lean mass here. And most importantly, the chart shows the trend: whether lean mass is growing or going.
   - *What to keep in mind.* Compare the trend, not the absolute number against skeletal muscle norms. If you switch to a scale that measures real skeletal muscle, the chart drops by almost half — a change of quantity, not lost muscle. Want the field "clean"? Set `UPLOAD_LEAN_MASS=false`.
 
   <details>
