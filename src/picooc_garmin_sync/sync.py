@@ -176,8 +176,6 @@ def upload(api, kind, r):
             percent_fat=float(r["Body fat(%)"]),
             percent_hydration=float(r["Water content(%)"]),
             bone_mass=float(r["Bone mass(kg)"]),
-            # Garmin wants muscle mass in kg, PICOOC gives muscle % of weight
-            muscle_mass=round(float(r["Body weight(kg)"]) * float(r["Muscles(%)"]) / 100, 1),
             visceral_fat_rating=float(r["Visceral fat index"]),
             bmi=float(r["BMI"]),
         )

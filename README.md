@@ -40,7 +40,7 @@ This bot reads those e-mails and uploads to Garmin Connect only the measurements
 
 | | Synced to Garmin |
 |---|---|
-| ⚖️ **Weight** | weight, body fat %, muscle mass, body water %, bone mass, visceral fat, BMI |
+| ⚖️ **Weight** | weight, body fat %, body water %, bone mass, visceral fat, BMI |
 | 🩺 **Blood pressure** | systolic, diastolic, pulse |
 
 ## How to sync
@@ -170,7 +170,7 @@ Telegram itself is checked every hour: if it's unreachable, the log says so in r
 - 📬 A processed e-mail is marked as read; the last `KEEP_EMAILS` exports of each type are kept, older ones deleted (every export contains the full history). If something fails, the e-mail stays **unread**; details are in the container logs.
 - 📝 The log stays quiet: a startup summary (mailbox, Garmin account, latest data), then only uploaded measurements and errors.
 - 🕗 PICOOC exports **weight** times in UTC+8 and **blood pressure** in local time — both are converted to real time.
-- 💪 PICOOC **muscle %** is uploaded as Garmin muscle mass in kg (weight × %).
+- 💪 **Muscle mass is not uploaded.** Garmin's field is *skeletal* muscle mass. The PICOOC app shows skeletal muscle %, but it isn't in the export. The export's "Muscles %" is everything except fat and bone (about 56 kg at 75.7 kg body weight, versus about 33 kg of skeletal muscle), so it doesn't fit that field.
 - 🚫 **Metabolic age** is not uploaded: Garmin web shows it as a garbage number.
 - ⚠️ Garmin access uses the unofficial [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) library. If Garmin changes its sign-in, the bot may stop working until the library is updated.
 
@@ -193,7 +193,7 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 | What you do | Tap export in PICOOC | Nothing |
 | Weight | ✅ | ✅ |
 | Body fat % | ✅ | ✅ |
-| Muscle mass | ✅ | ✅ |
+| Skeletal muscle mass | ❌ not in the PICOOC export | ⚠️ wrong value, see below |
 | BMI | ✅ | ✅ |
 | Bone mass | ✅ | ❌ |
 | Body water % | ✅ | ❌ |
@@ -205,6 +205,13 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 | Infrastructure | A server and a mailbox | None |
 
 Extra Health Garmin only gets what PICOOC writes to Health Connect, and for body composition that's just weight, body fat % and lean mass.
+
+⚠️ **Extra Health Garmin writes lean body mass into Garmin's skeletal muscle field.** Garmin has no lean-mass field, but these are different things:
+
+- **Lean body mass** is everything except fat: muscles, bones, organs, water. At 75.7 kg and 22% fat that's 59.1 kg.
+- **Skeletal muscle** is only the muscles that move the body. For the same weigh-in PICOOC shows 43.2%, about 32.7 kg.
+
+So Garmin ends up showing about 26 kg more skeletal muscle than there really is. This bot leaves that field empty.
 
 If you want to keep your phone free of background work a server can do, this bot is the lighter choice for the phone.
 
