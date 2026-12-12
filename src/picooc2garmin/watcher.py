@@ -37,6 +37,9 @@ POLL = int(os.environ.get("POLL_SECONDS", "300"))
 TZ_NAME = os.environ.get("TZ") or "Europe/Moscow"
 TZ = ZoneInfo(TZ_NAME)
 VERSION = (os.environ.get("APP_VERSION") or __version__)[:7]
+COMMIT_DATE = os.environ.get("APP_DATE") or ""      # ISO-дата коммита, из CI
+COMMIT_MSG = os.environ.get("APP_COMMIT") or ""     # первая строка сообщения коммита
+STATE_FILE = pathlib.Path(os.environ.get("GARMIN_TOKENS") or "~/.garminconnect").expanduser() / "version.txt"
 KEEP = int(os.environ.get("KEEP_EMAILS") or 10)
 GARMIN_CHECK_EVERY = dt.timedelta(hours=24)
 LOGIN_CMD = "docker exec -it picooc2garmin signin"
@@ -75,7 +78,37 @@ def fmt_local(ts):
     return ts.astimezone(TZ).strftime("%d.%m.%Y %H:%M")
 
 
+def version_text():
+    """«abc1234 от 12.12.2026 03:20» — коммит и его дата в местном времени."""
+    try:
+        when = fmt_local(dt.datetime.fromisoformat(COMMIT_DATE)) if COMMIT_DATE else ""
+    except ValueError:
+        when = ""
+    return f"{VERSION} от {when}" if when else VERSION
+
+
+def previous_version():
+    """Версия при прошлом запуске (хранится в томе с токенами) и запись текущей."""
+    try:
+        prev = STATE_FILE.read_text().strip() or None
+    except OSError:
+        prev = None
+    try:
+        STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        STATE_FILE.write_text(VERSION)
+    except OSError:
+        pass
+    return prev
+
+
+def poll_text():
+    return f"каждые {POLL // 60} мин" if POLL % 60 == 0 else f"каждые {POLL} с"
+
+
 # ---------- проверки при старте ----------
+STATUS = {}   # результаты проверок баннера: {'mail'|'garmin': (ok, текст)}
+
+
 def check_mail():
     try:
         with imaplib.IMAP4_SSL(HOST) as imap:
@@ -83,8 +116,10 @@ def check_mail():
             imap.select("INBOX", readonly=True)
             _, data = imap.search(None, *criteria())
             n = len(data[0].split())
+        STATUS["mail"] = (True, "вход выполнен")
         return [f"{OK} {green('вход выполнен')}, новых писем от PICOOC: {bold(n)}"]
     except Exception as e:
+        STATUS["mail"] = (False, f"{type(e).__name__}: {e}")
         return [f"{FAIL} {red('вход не выполнен')}", red(f"{type(e).__name__}: {e}"),
                 yell("проверьте IMAP_USER, IMAP_PASSWORD (пароль для внешнего приложения) и IMAP_HOST")]
 
@@ -94,11 +129,13 @@ def check_garmin():
     try:
         api = garmin(quiet=True)
     except Exception as e:
+        STATUS["garmin"] = (False, f"{type(e).__name__}: {e}")
         return [f"{FAIL} {red('вход не выполнен')}",
                 red(f"{type(e).__name__}: {e}"),
                 yell(f"выполните: {LOGIN_CMD}")]
 
     name = api.get_full_name() or "?"
+    STATUS["garmin"] = (True, name)
     lines = [f"{OK} {green('вход выполнен')}: {bold(name)}"]
 
     # последний вес
@@ -147,7 +184,7 @@ def banner():
     for p, two, g in LOGO:
         print("  " + teal(p) + gray(two) + blue(g), flush=True)
     print(flush=True)
-    print(f"  {gray('версия')} {VERSION}   {gray('время')} {now():%d.%m.%Y %H:%M} {gray(TZ_NAME)}", flush=True)
+    print(f"  {gray('версия')} {version_text()}   {gray('время')} {now():%d.%m.%Y %H:%M} {gray(TZ_NAME)}", flush=True)
     print(flush=True)
 
     mail = check_mail()
@@ -155,7 +192,7 @@ def banner():
     rows += [("", line) for line in mail]
     rows += [
         ("Отправитель", ", ".join(ALLOWED)),
-        ("Опрос", f"каждые {POLL // 60} мин" if POLL % 60 == 0 else f"каждые {POLL} с"),
+        ("Опрос", poll_text()),
     ]
     g_lines = check_garmin()
     rows.append(("", ""))
@@ -185,6 +222,26 @@ def banner():
 garmin_ok = None          # None — ещё не проверяли
 garmin_checked = None
 telegram_checked = None
+
+
+def startup_message(prev):
+    """Сводка для Telegram: версия, почта, Garmin, Telegram — как в баннере."""
+    updated = bool(prev) and prev != VERSION
+    title = (f"🔄 <b>PICOOC → Garmin обновлён</b>: {notify.esc(prev)} → {notify.esc(VERSION)}" if updated
+             else "✅ <b>PICOOC → Garmin запущен</b>")
+    lines = [title, f"Версия: <code>{notify.esc(version_text())}</code>"]
+    if updated and COMMIT_MSG:
+        lines.append(f"Изменение: <i>{notify.esc(COMMIT_MSG)}</i>")
+    lines.append("")
+    m_ok, m_text = STATUS.get("mail", (False, "не проверена"))
+    lines.append(f"{'✅' if m_ok else '❌'} Почта: {notify.esc(m_text)}, проверка {poll_text()}")
+    g_ok, g_text = STATUS.get("garmin", (False, "не проверен"))
+    lines.append(f"{'✅' if g_ok else '❌'} Garmin: " + (f"вход выполнен — {notify.esc(g_text)}" if g_ok
+                                                      else notify.esc(g_text)))
+    lines.append(f"✅ Telegram: работает, {notify.route()}")
+    on = [notify.TITLES[k] for k, v in notify.ENABLED.items() if v]
+    lines.append(f"Уведомления: {notify.esc(', '.join(on) if on else 'все выключены')}")
+    return ("update" if updated else "startup"), "\n".join(lines)
 
 
 def notify_garmin_auth(error):
@@ -313,10 +370,12 @@ def process(imap, uid):
     imap.uid("STORE", uid, "+FLAGS", "\\Seen")
     if uploaded:  # молчим, если в выгрузке не было ничего нового
         counts = ", ".join(f"{LABEL[k].lower()} — {records(len(df))}" for k, df in exports.items())
-        log(f"{bold('Загружено в Garmin')}  {gray('выгрузка: ' + counts)}")
+        log(f"{blue('⬆')} {bold('Загружено в Garmin')}  {gray('выгрузка: ' + counts)}")
+        items = [(kind, when, what) for kind, rows in uploaded.items() for when, what in rows]
+        for i, (kind, when, what) in enumerate(items):
+            branch = gray("└" if i == len(items) - 1 else "├")
+            log(f"  {branch} {OK} {LABEL[kind].lower()} {when}  {what}")
         for kind, rows in uploaded.items():
-            for when, what in rows:
-                log(f"  {OK} {LABEL[kind].lower()} {when}  {what}")
             notify_uploaded(kind, rows)
     if KEEP:
         delete_older(imap)
@@ -343,7 +402,7 @@ def delete_older(imap):
                 kept[k] += 1
     if removed:
         imap.expunge()
-        log(gray(f"  удалено старых писем с выгрузками: {removed}"))
+        log(gray(f"🗑 удалено старых писем с выгрузками: {removed}"))
 
 
 def poll():
@@ -385,16 +444,17 @@ def main() -> None:
     # docker stop ждёт 10 с и убивает процесс (exit 137).
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
 
+    prev = previous_version()
     banner()
     if garmin_ok is False:
         notify_garmin_auth(garmin_error)
     if notify.configured():
+        kind, message = startup_message(prev)
         if notify.available:
-            notify.send("startup", "✅ <b>PICOOC → Garmin: связь с Telegram работает</b>\n"
-                                   f"Уведомления доставляются {notify.route()}.")
-        elif notify.ENABLED["startup"]:
-            log(gray("· Telegram: уведомление о запуске не отправлено — Telegram не отвечает (см. баннер)"))
-    log(f"{OK} жду письма от PICOOC")
+            notify.send(kind, message)
+        elif notify.ENABLED[kind]:
+            log(gray(f"· Telegram: уведомление «{notify.TITLES[kind]}» не отправлено — Telegram не отвечает "
+                     "(см. баннер)"))
     mail_down = False
     while True:
         try:

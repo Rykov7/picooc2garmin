@@ -25,6 +25,7 @@ services:
       NOTIFY_WEIGHT: ${NOTIFY_WEIGHT:-false}
       NOTIFY_BP: ${NOTIFY_BP:-false}
       NOTIFY_STARTUP: ${NOTIFY_STARTUP:-false}
+      NOTIFY_UPDATE: ${NOTIFY_UPDATE:-true}      # bot restarted on a new version
     volumes:
       - garmin_tokens:/tokens                  # Garmin session
 

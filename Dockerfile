@@ -19,8 +19,11 @@ RUN useradd --system --uid 10001 --home-dir /nonexistent app \
     && mkdir /tokens && chown app /tokens
 USER app
 
+# commit info from CI, shown in the startup banner and Telegram message
 ARG APP_VERSION=dev
-ENV APP_VERSION=$APP_VERSION
+ARG APP_DATE=
+ARG APP_COMMIT=
+ENV APP_VERSION=$APP_VERSION APP_DATE=$APP_DATE APP_COMMIT=$APP_COMMIT
 
 VOLUME /tokens
 ENTRYPOINT ["watcher"]

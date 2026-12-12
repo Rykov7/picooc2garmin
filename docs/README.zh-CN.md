@@ -154,7 +154,8 @@ docker exec -it picooc2garmin signin
 | `NOTIFY_ERRORS` | `true` | 邮箱无法访问，或某封导出邮件处理失败 |
 | `NOTIFY_WEIGHT` | `false` | 已上传新的体重记录（日期、体重、体脂率） |
 | `NOTIFY_BP` | `false` | 已上传新的血压记录 |
-| `NOTIFY_STARTUP` | `false` | 机器人已启动且 Telegram 可用（直连或经过代理）——方便确认配置正确 |
+| `NOTIFY_STARTUP` | `false` | 每次启动：版本（提交和日期）、邮箱、Garmin 和 Telegram 的状态、检查间隔、已开启的通知 |
+| `NOTIFY_UPDATE` | `true` | 机器人以**新版本**启动（例如每晚依赖更新后）：旧版本 → 新版本、变更内容，以及相同的状态摘要 |
 
 <details>
 <summary>服务器无法访问 Telegram？通过另一台服务器代理</summary>

@@ -40,11 +40,13 @@ ENABLED = {
     "weight": flag("NOTIFY_WEIGHT", False),
     "bp": flag("NOTIFY_BP", False),
     "startup": flag("NOTIFY_STARTUP", False),
+    "update": flag("NOTIFY_UPDATE", True),
 }
 VARS = {"garmin_auth": "NOTIFY_GARMIN_AUTH", "errors": "NOTIFY_ERRORS", "weight": "NOTIFY_WEIGHT",
-        "bp": "NOTIFY_BP", "startup": "NOTIFY_STARTUP"}
+        "bp": "NOTIFY_BP", "startup": "NOTIFY_STARTUP",
+        "update": "NOTIFY_UPDATE"}
 TITLES = {"garmin_auth": "вход в Garmin", "errors": "ошибки", "weight": "вес", "bp": "давление",
-          "startup": "проверка при запуске"}
+          "startup": "проверка при запуске", "update": "обновление бота"}
 
 
 def configured() -> bool:

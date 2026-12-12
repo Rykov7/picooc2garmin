@@ -77,3 +77,33 @@ def test_email_without_exports_stays_unread(env, tmp_path):
     assert imap.flags["9"] == set()
     assert "9" in watcher.FAILED
     assert [k for k, _ in sent] == ["errors"]
+
+
+def test_upload_log_is_a_tree(env, weight_file, bp_file, capsys):
+    imap = FakeImap({"10": export_email(weight_file, bp_file)})
+    watcher.process(imap, "10")
+    lines = [l for l in capsys.readouterr().out.splitlines() if "├" in l or "└" in l or "Загружено" in l]
+    assert "Загружено в Garmin" in lines[0]
+    assert sum("├" in l for l in lines) == 3 and "└" in lines[-1]
+
+
+def test_version_change_detected(tmp_path, monkeypatch):
+    monkeypatch.setattr(watcher, "STATE_FILE", tmp_path / "version.txt")
+    monkeypatch.setattr(watcher, "VERSION", "aaaaaaa")
+    assert watcher.previous_version() is None          # первый запуск
+    monkeypatch.setattr(watcher, "VERSION", "bbbbbbb")
+    assert watcher.previous_version() == "aaaaaaa"     # обновились
+    assert watcher.previous_version() == "bbbbbbb"     # просто перезапуск
+
+
+def test_startup_message(monkeypatch):
+    monkeypatch.setattr(watcher, "VERSION", "bbbbbbb")
+    monkeypatch.setattr(watcher, "COMMIT_DATE", "2026-12-13T00:20:00+00:00")
+    monkeypatch.setattr(watcher, "COMMIT_MSG", "Update dependencies: garminconnect==0.3.23")
+    monkeypatch.setattr(watcher, "STATUS", {"mail": (True, "вход выполнен"), "garmin": (True, "Rykov")})
+    kind, text = watcher.startup_message("aaaaaaa")
+    assert kind == "update"
+    assert "aaaaaaa → bbbbbbb" in text and "13.12.2026 03:20" in text and "garminconnect==0.3.23" in text
+    assert "Почта" in text and "Rykov" in text and "каждые" in text
+    kind, text = watcher.startup_message("bbbbbbb")
+    assert kind == "startup" and "Изменение" not in text
