@@ -233,28 +233,28 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 - Garmin Connect only *writes* to Health Connect and never reads from it, so it won't pick up PICOOC data from there.
 - For fully automatic weight sync without the export button you'd need an Android app on the phone that reads Health Connect and uploads to Garmin, e.g. the open-source [Extra Health Garmin](https://github.com/zamotkin/extrahealthgarmin) (blood pressure too). If you use both, don't sync the same data through each, or you'll get duplicates.
 
-### Compared to Extra Health Garmin
+### Compared to Extra Health Garmin and manual entry
 
-| | picooc-garmin-sync | Extra Health Garmin |
-|---|---|---|
-| Phone not involved in the sync | ✅ only the PICOOC app itself is needed | ❌ the app runs constantly in the background |
-| Doesn't use phone battery, RAM and CPU | ✅ | ❌ |
-| Phones without Google services and Android below 9 | ✅ works wherever the PICOOC app works | ❌ Health Connect needs Android 9+ and Google services |
-| Speed | ✅ under 5 min after an export | ❌ about every 3 hours, or a manual button |
-| No action needed from you | ❌ export from PICOOC | ✅ |
-| Weight | ✅ | ✅ |
-| Body fat % | ✅ | ✅ |
-| Lean mass (in the muscle mass field) | ✅ | ✅ |
-| Fields that don't match Garmin's meaning can be turned off | ✅ `UPLOAD_LEAN_MASS`, `UPLOAD_VISCERAL_FAT` | ❌ no setting — only by revoking lean mass access in Health Connect |
-| BMI | ✅ | ✅ |
-| Bone mass | ✅ | ❌ |
-| Body water % | ✅ | ❌ |
-| Visceral fat | ✅ | ❌ |
-| Blood pressure | ✅ | ✅ |
-| Error alerts (incl. Garmin sign-in lost) | ✅ Telegram | ✅ on the phone |
-| New data notifications | ✅ Telegram | ❌ |
-| Other scales and monitors | ❌ PICOOC only | ✅ anything in Health Connect, plus Bluetooth BP monitors |
-| No infrastructure of your own | ❌ needs a server and a mailbox | ❌ needs a phone with Android 9+ and Google services; the app is installed and updated by hand from GitHub |
+| | picooc-garmin-sync | Extra Health Garmin | Manual entry in Garmin |
+|---|---|---|---|
+| Phone not involved in the sync | ✅ only the PICOOC app itself is needed | ❌ the app runs constantly in the background | ✅ can be entered on the web |
+| Doesn't use phone battery, RAM and CPU | ✅ | ❌ | ✅ |
+| Phones without Google services and Android below 9 | ✅ works wherever the PICOOC app works | ❌ Health Connect needs Android 9+ and Google services | ✅ |
+| Speed | ✅ under 5 min after an export | ❌ about every 3 hours, or a manual button | ✅ right after entry |
+| No action needed from you | ❌ export from PICOOC | ✅ | ❌ every weigh-in typed by hand |
+| Weight | ✅ | ✅ | ✅ |
+| Body fat % | ✅ | ✅ | ❌ |
+| Lean mass (in the muscle mass field) | ✅ | ✅ | ❌ |
+| Fields that don't match Garmin's meaning can be turned off | ✅ `UPLOAD_LEAN_MASS`, `UPLOAD_VISCERAL_FAT` | ❌ no setting — only by revoking lean mass access in Health Connect | — |
+| BMI | ✅ | ✅ | ❌ |
+| Bone mass | ✅ | ❌ | ❌ |
+| Body water % | ✅ | ❌ | ❌ |
+| Visceral fat | ✅ | ❌ | ❌ |
+| Blood pressure | ✅ | ✅ | ✅ by hand |
+| Error alerts (incl. Garmin sign-in lost) | ✅ Telegram | ✅ on the phone | — |
+| New data notifications | ✅ Telegram | ❌ | ❌ |
+| Other scales and monitors | ❌ PICOOC only | ✅ anything in Health Connect, plus Bluetooth BP monitors | ✅ any |
+| No infrastructure of your own | ❌ needs a server and a mailbox | ❌ needs a phone with Android 9+ and Google services; the app is installed and updated by hand from GitHub | ✅ |
 
 Extra Health Garmin only gets what PICOOC writes to Health Connect, and for body composition that's just weight, body fat % and lean mass. Both tools put lean mass into Garmin's muscle mass field (why — see [Good to know](#good-to-know)).
 
@@ -277,7 +277,8 @@ Run them locally (see [`windows/`](windows/README.md) for the setup), they sign 
 
 - The argument is a file PICOOC sent by e-mail: save the attachment, e.g. to Downloads. File names depend on the app language; quote paths with spaces.
 - The period comes from the file you pass. Every PICOOC export contains the full history, so any fresh export covers all years.
-- Everything in that period is deleted, including manual entries and readings from other devices.
+- **Everything** in that period is deleted: the bot's entries, **manual entries** and readings from other devices. If you used to type in your weight by hand, that goes too.
+- When switching to another scale, there's nothing to delete: new measurements simply continue the history where it ended.
 - Without `--apply` the script only prints what it would delete.
 
 Example: re-upload all weight data (Windows, from the repository root):
