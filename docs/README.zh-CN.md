@@ -240,7 +240,7 @@ Telegram 本身每小时检查一次：如果无法访问，日志中会以红�
   </details>
 - 🚫 **代谢年龄**不会上传：Garmin 网页版会把它显示成一个乱码般的数字。
 - 🚫 **基础代谢率（BMR）**不会上传。PICOOC 会计算它，Garmin 的上传格式也接受这个字段，但并不保存。我们验证过：上传带有 BMR 的称重记录后再从 Garmin 读回——根本没有 BMR 字段，网页版和应用中都没有。Garmin 会悄悄丢弃这个值，所以上传它没有意义。
-- ⚠️ 访问 Garmin 使用的是非官方库 [python-garminconnect](https://github.com/cyberjunky/python-garminconnect)。如果 Garmin 更改了登录方式，在该库更新之前机器人可能无法工作。 出现这种情况时，修复会以新镜像发布：使用[推荐的 Portainer 安装方式](#portainer)时，所有安装都会自动更新，无需你做任何操作。在此之前，机器人会在日志中报告问题，如已开启，也会通过 Telegram 通知。
+- ⚠️ 访问 Garmin 使用的是非官方库 [python-garminconnect](https://github.com/cyberjunky/python-garminconnect)。如果 Garmin 更改了登录方式，在该库更新之前机器人可能无法工作。 包括该库在内的依赖每晚都会检查更新，只有通过测试才会自动升级。出现这种情况时，修复会以新镜像发布：使用[推荐的 Portainer 安装方式](#portainer)时，所有安装都会自动更新，无需你做任何操作。在此之前，机器人会在日志中报告问题，如已开启，也会通过 Telegram 通知。
 
 ## Health Connect
 

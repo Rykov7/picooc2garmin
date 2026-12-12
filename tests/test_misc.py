@@ -1,0 +1,50 @@
+import os
+import sys
+
+import pytest
+
+from picooc2garmin.env import flag
+from picooc2garmin.prompt import clean
+
+
+@pytest.mark.parametrize("value,expected", [("true", True), ("1", True), ("да", True), ("ON", True),
+                                            ("false", False), ("0", False), ("нет", False), ("", None),
+                                            ("maybe", None)])
+def test_flag(monkeypatch, value, expected):
+    monkeypatch.setenv("X_FLAG", value)
+    assert flag("X_FLAG", None) is expected
+
+
+def test_clean_strips_bracketed_paste():
+    assert clean("\x1b[200~me@example.com \x1b[201~") == "me@example.com"
+    assert clean("pa\x1b[Css\x07") == "pass"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="pty есть только в POSIX")
+def test_secret_echoes_stars_and_drops_paste_markers():
+    import pty
+    import time
+
+    pid, fd = pty.fork()
+    if pid == 0:  # дочерний процесс
+        sys.stdin = os.fdopen(0, "r", closefd=False)   # pytest подменяет stdin/stdout
+        sys.stdout = os.fdopen(1, "w", closefd=False)
+        from picooc2garmin.prompt import secret
+        os.write(1, ("RESULT=" + secret("Password: ") + "\n").encode())
+        os._exit(0)
+    time.sleep(0.3)
+    os.write(fd, "\x1b[200~пароль9\x1b[201~Z\x7f!\r".encode())
+    out = b""
+    while True:
+        try:
+            chunk = os.read(fd, 4096)
+        except OSError:
+            break
+        if not chunk:
+            break
+        out += chunk
+    os.waitpid(pid, 0)
+    text = out.decode(errors="replace")
+    assert "RESULT=пароль9!" in text
+    typed = text.split("RESULT=")[0]
+    assert "*******" in typed and "пароль" not in typed

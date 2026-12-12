@@ -1,0 +1,62 @@
+name: Update dependencies
+
+# Каждую ночь: обновить закреплённые версии, прогнать тесты на обеих версиях Python
+# и только если всё зелёное — закоммитить в main и собрать образ.
+on:
+  schedule:
+    - cron: "17 0 * * *"   # 03:17 по Москве
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency: deps
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Upgrade pins
+        id: pins
+        run: |
+          uv pip compile requirements/requirements.in -o requirements/requirements.txt \
+            --universal --python-version 3.12 --no-header --upgrade
+          uv pip compile requirements/dev.in -o requirements/dev.txt \
+            --universal --python-version 3.12 --no-header --upgrade
+          if git diff --quiet requirements/; then
+            echo "Нет новых версий"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git diff requirements/
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Test with new pins
+        if: steps.pins.outputs.changed == 'true'
+        run: |
+          for py in 3.12 3.14; do
+            echo "::group::Python $py"
+            rm -rf .venv
+            uv venv --python "$py"
+            uv pip install -r requirements/requirements.txt -r requirements/dev.txt
+            uv pip install --no-deps .
+            uv run --no-sync pytest -q
+            echo "::endgroup::"
+          done
+
+      - name: Commit and build
+        if: steps.pins.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          summary=$(git diff -U0 requirements/requirements.txt | grep -E '^\+[a-z]' | sed 's/^+//; s/ *;.*//' | paste -sd, -)
+          git commit -am "Update dependencies: ${summary:-dev tools}"
+          git push
+          # push от GITHUB_TOKEN не запускает другие workflow — запускаем сборку образа явно
+          gh workflow run docker.yml --ref main
