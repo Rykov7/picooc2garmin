@@ -163,7 +163,8 @@ Telegram itself is checked every hour: if it's unreachable, the log says so in r
 - 📬 A processed e-mail is marked as read; the last `KEEP_EMAILS` exports of each type are kept, older ones deleted (every export contains the full history). If something fails, the e-mail stays **unread**; details are in the container logs.
 - 📝 The log stays quiet: a startup summary (mailbox, Garmin account, latest data), then only uploaded measurements and errors.
 - 🕗 PICOOC exports **weight** times in UTC+8 and **blood pressure** in local time — both are converted to real time.
-- 🚫 **Metabolic age** and **muscle %** are not uploaded: Garmin web shows metabolic age as garbage, and PICOOC's muscle % is closer to lean mass than to skeletal muscle.
+- 💪 PICOOC **muscle %** is uploaded as Garmin muscle mass in kg (weight × %).
+- 🚫 **Metabolic age** is not uploaded: Garmin web shows it as a garbage number.
 - ⚠️ Garmin access uses the unofficial [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) library. If Garmin changes its sign-in, the bot may stop working until the library is updated.
 
 ## Health Connect
