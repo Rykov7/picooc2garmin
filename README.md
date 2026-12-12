@@ -239,6 +239,7 @@ Telegram itself is checked every hour: if it's unreachable, the log says so in r
 
   </details>
 - 🚫 **Metabolic age** is not uploaded: Garmin web shows it as a garbage number.
+- 🚫 **BMR (basal metabolic rate)** is not uploaded. PICOOC calculates it, and Garmin's upload format accepts the field, but doesn't keep it. We checked: we uploaded weigh-ins with BMR and read them back from Garmin — there's no BMR field at all, neither on the web nor in the app. Garmin silently drops the value, so sending it is pointless.
 - ⚠️ Garmin access uses the unofficial [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) library. If Garmin changes its sign-in, the bot may stop working until the library is updated.
 
 ## Health Connect
