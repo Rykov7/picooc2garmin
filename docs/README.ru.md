@@ -26,6 +26,7 @@
   - [Вход в Garmin](#вход-в-garmin)
 - [Настройки](#настройки)
 - [Уведомления](#уведомления)
+  - [Прокси для Telegram](#прокси-для-telegram)
 - [Полезно знать](#полезно-знать)
 - [Health Connect («Здоровье и спорт»)](#health-connect-здоровье-и-спорт)
 - [Локальный запуск на Windows](#локальный-запуск-на-windows)
@@ -149,7 +150,7 @@ docker exec -it picooc2garmin signin
 |---|:---:|---|
 | `TELEGRAM_BOT_TOKEN` | — | Токен бота от BotFather |
 | `TELEGRAM_CHAT` | — | Ваш `@username` или числовой chat id |
-| `TELEGRAM_API_URL` | `api.telegram.org` | Домен Bot API (`https://` подставляется сам). Укажите свой обратный прокси, если Telegram заблокирован на сервере (см. ниже) |
+| `TELEGRAM_API_URL` | `api.telegram.org` | Домен Bot API (`https://` подставляется сам). Укажите свой обратный прокси, если Telegram недоступен с сервера — см. [Прокси для Telegram](#прокси-для-telegram) |
 | `NOTIFY_GARMIN_AUTH` | `true` | Сессия Garmin истекла — в сообщении команда для повторного входа |
 | `NOTIFY_ERRORS` | `true` | Почта недоступна или письмо с выгрузкой не удалось обработать |
 | `NOTIFY_WEIGHT` | `false` | Загружены новые взвешивания (дата, вес, % жира) |
@@ -157,34 +158,63 @@ docker exec -it picooc2garmin signin
 | `NOTIFY_STARTUP` | `false` | Каждый запуск: версия (коммит и дата), состояние почты, Garmin и Telegram, частота опроса, включённые уведомления |
 | `NOTIFY_UPDATE` | `true` | Бот запустился на **новой версии** (например, после ночного обновления зависимостей): старая → новая версия, что изменилось, и та же сводка состояния |
 
-<details>
-<summary>Telegram заблокирован на сервере? Пустите его через другой</summary>
-
-На сервере, откуда Telegram доступен, добавьте обратный прокси в nginx (затем `certbot --nginx -d tg.example.com`) и укажите `TELEGRAM_API_URL=tg.example.com`:
-
-```nginx
-server {
-    server_name tg.example.com;
-    access_log off;                      # токен бота — часть адреса
-
-    location / {
-        allow 203.0.113.10;              # IP сервера с ботом
-        deny all;
-        proxy_pass https://api.telegram.org;
-        proxy_ssl_server_name on;
-        proxy_set_header Host api.telegram.org;
-        proxy_http_version 1.1;
-        proxy_set_header Connection "";
-    }
-}
-```
-
-Проверка с сервера бота: `curl -s https://tg.example.com/bot<ТОКЕН>/getMe; echo` → `{"ok":true,...}`.
-</details>
-
 В стартовом логе видно, подключён ли Telegram и какие уведомления включены.
 Сессия Garmin проверяется раз в сутки, так что о разлогине вы узнаете заранее.
 Сам Telegram проверяется каждый час: если он недоступен, в логе появится красная строка, а уведомления встанут в очередь и придут, когда связь восстановится.
+
+### Прокси для Telegram
+
+Нужен, если с сервера, где работает бот, Telegram недоступен (так бывает, например, на серверах в России). Бот при этом пишет в логе красным, что уведомления не доставляются.
+
+**Проверить.** На сервере с ботом:
+
+```sh
+curl -s -m 10 https://api.telegram.org/bot<TOKEN>/getMe; echo
+```
+
+Если в ответ пришло `{"ok":true,...}`, Telegram доступен и прокси не нужен. Если команда молчит или завершается ошибкой — нужен.
+
+**Что понадобится.** Второй сервер, с которого та же команда отвечает `{"ok":true,...}`, с установленными nginx и certbot, и домен или поддомен, который указывает на этот сервер (ниже — `tg.example.com`).
+
+**Настроить.** На втором сервере:
+
+1. Добавьте в конфигурацию nginx блок, подставив свой домен и IP сервера с ботом:
+
+   ```nginx
+   server {
+       server_name tg.example.com;
+       access_log off;                      # токен бота — часть адреса
+
+       location / {
+           allow 203.0.113.10;              # IP вашего сервера с ботом
+           deny all;
+           proxy_pass https://api.telegram.org;
+           proxy_ssl_server_name on;
+           proxy_set_header Host api.telegram.org;
+           proxy_http_version 1.1;
+           proxy_set_header Connection "";
+       }
+   }
+   ```
+
+2. Проверьте конфигурацию и выпустите сертификат — certbot сам допишет в блок HTTPS:
+
+   ```sh
+   nginx -t && systemctl reload nginx
+   certbot --nginx -d tg.example.com
+   ```
+
+3. На сервере с ботом проверьте, что прокси отвечает:
+
+   ```sh
+   curl -s -m 10 https://tg.example.com/bot<TOKEN>/getMe; echo
+   ```
+
+   Должно прийти `{"ok":true,...}`.
+
+4. Укажите боту `TELEGRAM_API_URL=tg.example.com` и передеплойте стек. В стартовой сводке в логе строка Telegram станет зелёной с пометкой «через tg.example.com».
+
+**Зачем эти строки.** Токен бота — часть адреса запроса, поэтому журнал запросов выключен (`access_log off`), иначе токен осел бы в логах nginx. `allow` / `deny all` пускают к прокси только ваш сервер с ботом: без них прокси мог бы пользоваться кто угодно.
 
 ## Полезно знать
 

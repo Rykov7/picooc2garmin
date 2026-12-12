@@ -26,6 +26,7 @@ Export your data from the PICOOC app to e-mail, and within minutes your scale we
   - [Garmin sign-in](#garmin-sign-in)
 - [Configuration](#configuration)
 - [Notifications](#notifications)
+  - [Telegram proxy](#telegram-proxy)
 - [Good to know](#good-to-know)
 - [Health Connect](#health-connect)
 - [Run locally on Windows](#run-locally-on-windows)
@@ -149,7 +150,7 @@ Optional Telegram alerts from **your own** bot.
 |---|:---:|---|
 | `TELEGRAM_BOT_TOKEN` | — | Bot token from BotFather |
 | `TELEGRAM_CHAT` | — | Your `@username` or numeric chat id |
-| `TELEGRAM_API_URL` | `api.telegram.org` | Bot API domain (`https://` is added automatically). Set it to your own reverse proxy if Telegram is blocked from the server (see below) |
+| `TELEGRAM_API_URL` | `api.telegram.org` | Bot API domain (`https://` is added automatically). Set it to your own reverse proxy if Telegram can't be reached from the server — see [Telegram proxy](#telegram-proxy) |
 | `NOTIFY_GARMIN_AUTH` | `true` | Garmin session expired — the message contains the command to sign in again |
 | `NOTIFY_ERRORS` | `true` | Mailbox unavailable, or an export e-mail couldn't be processed |
 | `NOTIFY_WEIGHT` | `false` | New weigh-ins were uploaded (date, weight, body fat) |
@@ -157,34 +158,63 @@ Optional Telegram alerts from **your own** bot.
 | `NOTIFY_STARTUP` | `false` | Every start: version (commit and date), mailbox, Garmin and Telegram status, poll interval, enabled notifications |
 | `NOTIFY_UPDATE` | `true` | The bot started on a **new version** (e.g. after a nightly dependency update): old → new version, the change, and the same status summary |
 
-<details>
-<summary>Telegram blocked on your server? Proxy it through another one</summary>
-
-On a server where Telegram is reachable, add an nginx reverse proxy (then `certbot --nginx -d tg.example.com`) and set `TELEGRAM_API_URL=tg.example.com`:
-
-```nginx
-server {
-    server_name tg.example.com;
-    access_log off;                      # the bot token is part of the URL
-
-    location / {
-        allow 203.0.113.10;              # your bot server's IP
-        deny all;
-        proxy_pass https://api.telegram.org;
-        proxy_ssl_server_name on;
-        proxy_set_header Host api.telegram.org;
-        proxy_http_version 1.1;
-        proxy_set_header Connection "";
-    }
-}
-```
-
-Check from the bot server: `curl -s https://tg.example.com/bot<TOKEN>/getMe; echo` → `{"ok":true,...}`.
-</details>
-
 The startup log shows whether Telegram is connected and which notifications are on.
 The Garmin session is checked once a day, so an expired login is reported before you need it.
 Telegram itself is checked every hour: if it's unreachable, the log says so in red, and notifications are queued and delivered once it's back.
+
+### Telegram proxy
+
+Needed when Telegram can't be reached from the server the bot runs on (this happens on servers in Russia, for example). The bot then logs in red that notifications aren't being delivered.
+
+**Check.** On the bot server:
+
+```sh
+curl -s -m 10 https://api.telegram.org/bot<TOKEN>/getMe; echo
+```
+
+If you get `{"ok":true,...}`, Telegram is reachable and you don't need a proxy. If the command prints nothing or fails, you do.
+
+**What you need.** A second server where the same command returns `{"ok":true,...}`, with nginx and certbot installed, and a domain or subdomain pointing to it (`tg.example.com` below).
+
+**Set it up.** On the second server:
+
+1. Add this block to the nginx configuration, with your own domain and the bot server's IP:
+
+   ```nginx
+   server {
+       server_name tg.example.com;
+       access_log off;                      # the bot token is part of the URL
+
+       location / {
+           allow 203.0.113.10;              # your bot server's IP
+           deny all;
+           proxy_pass https://api.telegram.org;
+           proxy_ssl_server_name on;
+           proxy_set_header Host api.telegram.org;
+           proxy_http_version 1.1;
+           proxy_set_header Connection "";
+       }
+   }
+   ```
+
+2. Check the configuration and get a certificate — certbot adds HTTPS to the block by itself:
+
+   ```sh
+   nginx -t && systemctl reload nginx
+   certbot --nginx -d tg.example.com
+   ```
+
+3. On the bot server, check that the proxy answers:
+
+   ```sh
+   curl -s -m 10 https://tg.example.com/bot<TOKEN>/getMe; echo
+   ```
+
+   You should get `{"ok":true,...}`.
+
+4. Set `TELEGRAM_API_URL=tg.example.com` for the bot and redeploy the stack. In the startup summary in the log, the Telegram line turns green and says it goes through tg.example.com.
+
+**Why these lines.** The bot token is part of the request URL, so request logging is off (`access_log off`) — otherwise the token would end up in nginx logs. `allow` / `deny all` let only your bot server use the proxy; without them anyone could.
 
 ## Good to know
 

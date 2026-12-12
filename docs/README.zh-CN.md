@@ -26,6 +26,7 @@
   - [登录 Garmin](#登录-garmin)
 - [配置](#配置)
 - [通知](#通知)
+  - [Telegram 代理](#telegram-代理)
 - [须知](#须知)
 - [Health Connect](#health-connect)
 - [在 Windows 上本地运行](#在-windows-上本地运行)
@@ -149,7 +150,7 @@ docker exec -it picooc2garmin signin
 |---|:---:|---|
 | `TELEGRAM_BOT_TOKEN` | — | BotFather 提供的机器人令牌 |
 | `TELEGRAM_CHAT` | — | 你的 `@username` 或数字 chat id |
-| `TELEGRAM_API_URL` | `api.telegram.org` | Bot API 域名（会自动加上 `https://`）。如果服务器无法访问 Telegram，可以填你自己的反向代理（见下文） |
+| `TELEGRAM_API_URL` | `api.telegram.org` | Bot API 域名（会自动加上 `https://`）。如果服务器无法访问 Telegram，可以填你自己的反向代理——见 [Telegram 代理](#telegram-代理) |
 | `NOTIFY_GARMIN_AUTH` | `true` | Garmin 会话过期——消息中包含重新登录的命令 |
 | `NOTIFY_ERRORS` | `true` | 邮箱无法访问，或某封导出邮件处理失败 |
 | `NOTIFY_WEIGHT` | `false` | 已上传新的体重记录（日期、体重、体脂率） |
@@ -157,34 +158,63 @@ docker exec -it picooc2garmin signin
 | `NOTIFY_STARTUP` | `false` | 每次启动：版本（提交和日期）、邮箱、Garmin 和 Telegram 的状态、检查间隔、已开启的通知 |
 | `NOTIFY_UPDATE` | `true` | 机器人以**新版本**启动（例如每晚依赖更新后）：旧版本 → 新版本、变更内容，以及相同的状态摘要 |
 
-<details>
-<summary>服务器无法访问 Telegram？通过另一台服务器代理</summary>
-
-在一台可以访问 Telegram 的服务器上配置 nginx 反向代理（然后执行 `certbot --nginx -d tg.example.com`），并设置 `TELEGRAM_API_URL=tg.example.com`：
-
-```nginx
-server {
-    server_name tg.example.com;
-    access_log off;                      # 机器人令牌是 URL 的一部分
-
-    location / {
-        allow 203.0.113.10;              # 你的机器人服务器的 IP
-        deny all;
-        proxy_pass https://api.telegram.org;
-        proxy_ssl_server_name on;
-        proxy_set_header Host api.telegram.org;
-        proxy_http_version 1.1;
-        proxy_set_header Connection "";
-    }
-}
-```
-
-在机器人服务器上检查：`curl -s https://tg.example.com/bot<TOKEN>/getMe; echo` → `{"ok":true,...}`。
-</details>
-
 启动日志会显示 Telegram 是否已连接以及开启了哪些通知。
 Garmin 会话每天检查一次，所以在你需要之前就能得知登录已过期。
 Telegram 本身每小时检查一次：如果无法访问，日志中会以红色提示，通知会进入队列，恢复连接后再发送。
+
+### Telegram 代理
+
+当运行机器人的服务器无法访问 Telegram 时需要它（例如位于俄罗斯的服务器就会这样）。此时机器人会在日志中以红色提示通知无法送达。
+
+**检查。** 在机器人所在的服务器上：
+
+```sh
+curl -s -m 10 https://api.telegram.org/bot<TOKEN>/getMe; echo
+```
+
+如果返回 `{"ok":true,...}`，说明 Telegram 可以访问，不需要代理。如果命令没有输出或报错，就需要代理。
+
+**需要准备。** 第二台服务器，在它上面执行同一条命令能返回 `{"ok":true,...}`，并已安装 nginx 和 certbot；以及一个指向这台服务器的域名或子域名（下文用 `tg.example.com`）。
+
+**配置。** 在第二台服务器上：
+
+1. 把下面这段加入 nginx 配置，换成你自己的域名和机器人服务器的 IP：
+
+   ```nginx
+   server {
+       server_name tg.example.com;
+       access_log off;                      # 机器人令牌是 URL 的一部分
+
+       location / {
+           allow 203.0.113.10;              # 你的机器人服务器的 IP
+           deny all;
+           proxy_pass https://api.telegram.org;
+           proxy_ssl_server_name on;
+           proxy_set_header Host api.telegram.org;
+           proxy_http_version 1.1;
+           proxy_set_header Connection "";
+       }
+   }
+   ```
+
+2. 检查配置并申请证书——certbot 会自动为这段配置加上 HTTPS：
+
+   ```sh
+   nginx -t && systemctl reload nginx
+   certbot --nginx -d tg.example.com
+   ```
+
+3. 在机器人所在的服务器上检查代理是否响应：
+
+   ```sh
+   curl -s -m 10 https://tg.example.com/bot<TOKEN>/getMe; echo
+   ```
+
+   应该返回 `{"ok":true,...}`。
+
+4. 给机器人设置 `TELEGRAM_API_URL=tg.example.com` 并重新部署 stack。日志启动摘要中的 Telegram 一行会变成绿色，并注明经由 tg.example.com。
+
+**这几行的作用。** 机器人令牌是请求地址的一部分，所以关闭了访问日志（`access_log off`），否则令牌会留在 nginx 日志里。`allow` / `deny all` 只允许你的机器人服务器使用代理；没有它们，任何人都能使用。
 
 ## 须知
 
