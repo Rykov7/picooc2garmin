@@ -10,7 +10,7 @@
 ![Python](https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[English](README.md) · **Русский**
+[English](README.md) · **Русский** · [中文](README.zh-CN.md)
 
 </div>
 

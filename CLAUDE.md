@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Notes for coding agents. User-facing docs live in README.md / README.ru.md — keep both in sync when behaviour changes.
+Notes for coding agents. User-facing docs live in README.md / README.ru.md / README.zh-CN.md — keep all three in sync when behaviour changes (the Chinese one uses the English GIF).
 
 Brand spelling in prose, logs and messages: **PICOOC** (all caps, as in the international app). Lowercase only in identifiers: repo/package/command names, `picooc.com`.
 

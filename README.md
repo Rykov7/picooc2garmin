@@ -10,7 +10,7 @@ Export your data from the PICOOC app to e-mail, and within minutes your scale we
 ![Python](https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**English** · [Русский](README.ru.md)
+**English** · [Русский](README.ru.md) · [中文](README.zh-CN.md)
 
 </div>
 
