@@ -170,7 +170,8 @@ Telegram itself is checked every hour: if it's unreachable, the log says so in r
 - 📬 A processed e-mail is marked as read; the last `KEEP_EMAILS` exports of each type are kept, older ones deleted (every export contains the full history). If something fails, the e-mail stays **unread**; details are in the container logs.
 - 📝 The log stays quiet: a startup summary (mailbox, Garmin account, latest data), then only uploaded measurements and errors.
 - 🕗 PICOOC exports **weight** times in UTC+8 and **blood pressure** in local time — both are converted to real time.
-- 💪 **Muscle mass is not uploaded.** Garmin's field is *skeletal* muscle mass. The PICOOC app shows skeletal muscle %, but it isn't in the export. The export's "Muscles %" is everything except fat and bone (about 56 kg at 75.7 kg body weight, versus about 33 kg of skeletal muscle), so it doesn't fit that field.
+- 📱 **Visceral fat shows only on Garmin Connect web**, not in the mobile app. The app shows only what Garmin's own scales measure. Index S2 doesn't measure visceral fat, so the app has no screen for it, even though Garmin stores the value and the web shows it. Garmin's own scales send six metrics: weight, BMI, body fat %, skeletal muscle mass, bone mass and body water %. Visceral fat on top of that comes only from this bot.
+- 💪 **Muscle mass is not uploaded.** Garmin's field is labelled "Skeletal Muscle Mass": that's how it reads for a Garmin Index S2 scale, where the value is about 38% of body weight — real skeletal muscle. The PICOOC app shows skeletal muscle %, but it isn't in the export. The export's "Muscles %" is everything except fat and bone (about 56 kg at 75.7 kg body weight, versus about 33 kg of skeletal muscle), so it doesn't fit that field.
 
   <details>
   <summary>Why we don't calculate skeletal muscle ourselves</summary>
