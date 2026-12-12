@@ -1,10 +1,11 @@
 """Вход в Garmin Connect по сохранённым токенам."""
-import getpass
 import os
 import pathlib
 import sys
 
 from garminconnect import Garmin
+
+from .prompt import ask, secret
 
 MFA_HINT = """
 Garmin отправил код подтверждения на почту.
@@ -57,12 +58,12 @@ def login_interactive(tokens: str | None = None) -> Garmin:
     """Вход по логину и паролю. Каждая повторная попытка заново запускает вход,
     и Garmin отправляет новый код."""
     tokens = tokens or tokens_path()
-    email = input("Garmin email: ").strip()
-    password = getpass.getpass("Password: ")
+    email = ask("Garmin email: ")
+    password = secret("Password: ")
 
     def ask_code() -> str:
         print(MFA_HINT)
-        code = input("Код: ").strip()
+        code = ask("Код: ")
         if not code:
             raise _ResendCode
         return code

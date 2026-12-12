@@ -10,7 +10,7 @@ Export your data from the PICOOC app to e-mail, and within minutes your scale we
 ![Python](https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**English** · [Русский](README.ru.md) · [中文](README.zh-CN.md)
+**English** · [Русский](docs/README.ru.md) · [中文](docs/README.zh-CN.md)
 
 </div>
 
@@ -92,6 +92,9 @@ These steps are for Portainer 2.45 Community Edition — everything below works 
 4. **Deploy the stack**, then [sign in to Garmin](#garmin-sign-in).
 
 **Updates.** With polling on, Portainer notices a new commit and redeploys the stack, and `pull_policy: always` in `compose.yaml` makes it pull the fresh image — Portainer's paid *Re-pull image* option isn't needed. By hand: **Pull and redeploy**.
+
+- Deleting a stack keeps its volumes (checked), so the Garmin session survives. A new stack with the **same name** picks up the old `<stack>_garmin_tokens` volume — no need to sign in again.
+- After renaming or migrating a stack, Portainer may show it as **Inactive**, with Start failing because the stack is "already running". Restarting Portainer doesn't help; **Pull and redeploy** does.
 
 If Portainer can't reach GitHub, pick **Web editor** instead of **Repository** and paste [`compose.yaml`](compose.yaml).
 

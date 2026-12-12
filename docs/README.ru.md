@@ -8,9 +8,9 @@
 [![Docker image](https://github.com/Rykov7/picooc2garmin/actions/workflows/docker.yml/badge.svg)](https://github.com/Rykov7/picooc2garmin/actions/workflows/docker.yml)
 [![ghcr.io](https://img.shields.io/badge/ghcr.io-picooc2garmin-2496ED?logo=docker&logoColor=white)](https://github.com/Rykov7/picooc2garmin/pkgs/container/picooc2garmin)
 ![Python](https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](../LICENSE)
 
-[English](README.md) · **Русский** · [中文](README.zh-CN.md)
+[English](../README.md) · **Русский** · [中文](README.zh-CN.md)
 
 </div>
 
@@ -47,7 +47,7 @@ PICOOC не умеет синхронизироваться с Garmin, но ум
 
 ## Как синхронизировать
 
-<img src="docs/picooc-export-ru.gif" alt="Экспорт данных в PICOOC" width="260" align="right">
+<img src="picooc-export-ru.gif" alt="Экспорт данных в PICOOC" width="260" align="right">
 
 В приложении PICOOC:
 
@@ -88,12 +88,15 @@ PICOOC не умеет синхронизироваться с Garmin, но ум
 
 1. **Stacks → Add stack → Repository**, в **Source** выберите `picooc2garmin`.
 2. **Repository reference**: `refs/heads/main`, **Compose path**: `compose.yaml`. Webhook не нужен.
-3. **Environment variables → Advanced mode**: вставьте содержимое [`.env.example`](.env.example) — все переменные заполнятся значениями по умолчанию. Впишите `IMAP_USER` и `IMAP_PASSWORD` (см. [Настройки](#настройки)), лишние строки можно удалить.
+3. **Environment variables → Advanced mode**: вставьте содержимое [`.env.example`](../.env.example) — все переменные заполнятся значениями по умолчанию. Впишите `IMAP_USER` и `IMAP_PASSWORD` (см. [Настройки](#настройки)), лишние строки можно удалить.
 4. **Deploy the stack**, затем [войдите в Garmin](#вход-в-garmin).
 
 **Обновление.** С включённым polling Portainer сам заметит новый коммит и пересоздаст стек, а `pull_policy: always` в `compose.yaml` заставляет при этом скачать свежий образ — платная опция Portainer *Re-pull image* не нужна. Вручную: **Pull and redeploy**.
 
-Если Portainer не может достучаться до GitHub, выберите **Web editor** вместо **Repository** и вставьте содержимое [`compose.yaml`](compose.yaml).
+- При удалении стека его тома остаются (проверено), так что сессия Garmin не теряется. Новый стек с **тем же именем** подхватит старый том `<стек>_garmin_tokens` — входить заново не нужно.
+- После переименования или миграции стека Portainer может показывать его как **Inactive**, а Start — ругаться, что стек «already running». Перезапуск Portainer не помогает, помогает **Pull and redeploy**.
+
+Если Portainer не может достучаться до GitHub, выберите **Web editor** вместо **Repository** и вставьте содержимое [`compose.yaml`](../compose.yaml).
 
 ### Docker Compose
 
@@ -280,12 +283,12 @@ Extra Health Garmin получает только то, что PICOOC пишет
 
 ## Локальный запуск на Windows
 
-Без сервера ту же синхронизацию можно запускать вручную на скачанных выгрузках — см. [`windows/`](windows/README.md).
+Без сервера ту же синхронизацию можно запускать вручную на скачанных выгрузках — см. [`windows/`](../windows/README.md).
 
 ## Инструменты
 
-Разовые скрипты в [`tools/`](tools/), чтобы переделать историю в Garmin, например перезагрузить всё после добавления нового поля. Они **удаляют данные** — запускайте осознанно.
-Запускаются локально (настройка — в [`windows/`](windows/README.md)), входят в Garmin под вашей сессией.
+Разовые скрипты в [`tools/`](../tools/), чтобы переделать историю в Garmin, например перезагрузить всё после добавления нового поля. Они **удаляют данные** — запускайте осознанно.
+Запускаются локально (настройка — в [`windows/`](../windows/README.md)), входят в Garmin под вашей сессией.
 
 | Скрипт | Аргумент | Что удаляет |
 |---|---|---|

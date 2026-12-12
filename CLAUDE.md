@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Notes for coding agents. User-facing docs live in README.md / README.ru.md / README.zh-CN.md — keep all three in sync when behaviour changes (the Chinese one uses the English GIF).
+Notes for coding agents. User-facing docs live in README.md / docs/README.ru.md / docs/README.zh-CN.md (translations sit in `docs/` to keep the root clean; their relative links start with `../`) — keep all three in sync when behaviour changes (the Chinese one uses the English GIF).
 
 Brand spelling in prose, logs and messages: **PICOOC** (all caps, as in the international app). Lowercase only in identifiers: repo/package/command names, `picooc.com`.
 
@@ -15,6 +15,7 @@ Installable package `src/picooc2garmin/`, console scripts declared in `pyproject
 | `upload` | `sync.py` | Manual sync CLI. Flags: `--dry-run`, `--yes` |
 
 - `env.py` — `flag()` for boolean env vars (true/1/yes/on/да, false/0/no/off/нет), used by `notify.py` and `sync.py`.
+- `prompt.py` — terminal input: `secret()` echoes `*` per character (getpass shows nothing and users can't tell if a paste worked), `ask()`/`clean()` strip bracketed-paste markers `ESC[200~`/`ESC[201~` that web consoles (Portainer/xterm.js) insert.
 - `garmin.py` — shared login (tokens first, interactive fallback only with a TTY).
 - `sync.py` also exposes the library API the bot uses in-process: `load_exports`, `plan`, `upload`, `describe`.
 - `notify.py` — Telegram via Bot API with stdlib `urllib` (no extra dependency). Each user uses **their own bot** (a shared bot would mean sharing its token). `TELEGRAM_CHAT` may be a username: resolved through `getUpdates` after the user sends `/start`, cached in `$GARMIN_TOKENS/telegram_chat.json`. Telegram failures must never crash the bot. `TELEGRAM_API_URL` (a bare domain, default `api.telegram.org`; `https://` is prepended when there's no scheme) points to a reverse proxy where Telegram is blocked — the user's bot server is in Russia and goes through an nginx proxy on another server (nginx example in README).
@@ -61,6 +62,7 @@ Installable package `src/picooc2garmin/`, console scripts declared in `pyproject
 - Image is built **only by GitHub Actions** → `ghcr.io/rykov7/picooc2garmin:latest` (amd64 + arm64). The user's Portainer can't build images.
 - The repository is SHA-1 (standard). It replaced an earlier SHA-256 repo `picooc-garmin-sync`, which broke `actions/checkout` and Portainer's Repository stacks — never create SHA-256 repos.
 - Portainer deploys straight from the repository (Stacks → Repository, `compose.yaml`); keep `compose.yaml` self-contained with every setting as `${VAR:-default}`, and `.env.example` (plain `NAME=value`, no comments — users paste it into Portainer's Advanced mode) in sync with it. `pull_policy: always` replaces Portainer's paid Re-pull image option when polling redeploys.
+- `APP_VERSION` build arg = commit SHA from CI; the startup banner shows its first 7 chars so the running version is visible in logs.
 - Image name must be lowercase (`rykov7`, while the GitHub owner is `Rykov7`).
 - Base image `python:3.14-slim-trixie`; runs as non-root user `app` (uid 10001), `/tokens` owned by it.
 - Dependencies, pip-tools style: `requirements/requirements.in` is the single source (also read by `pyproject.toml` via dynamic dependencies). Regenerate pins with

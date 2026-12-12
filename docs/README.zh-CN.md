@@ -8,9 +8,9 @@
 [![Docker image](https://github.com/Rykov7/picooc2garmin/actions/workflows/docker.yml/badge.svg)](https://github.com/Rykov7/picooc2garmin/actions/workflows/docker.yml)
 [![ghcr.io](https://img.shields.io/badge/ghcr.io-picooc2garmin-2496ED?logo=docker&logoColor=white)](https://github.com/Rykov7/picooc2garmin/pkgs/container/picooc2garmin)
 ![Python](https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](../LICENSE)
 
-[English](README.md) · [Русский](README.ru.md) · **中文**
+[English](../README.md) · [Русский](README.ru.md) · **中文**
 
 </div>
 
@@ -47,7 +47,7 @@ PICOOC 没有与 Garmin 的集成，但可以把数据导出发送到你的邮�
 
 ## 如何同步
 
-<img src="docs/picooc-export.gif" alt="PICOOC 导出演示" width="260" align="right">
+<img src="picooc-export.gif" alt="PICOOC 导出演示" width="260" align="right">
 
 以下步骤适用于 PICOOC 国际版应用（界面语言不同，菜单名称也会不同）：
 
@@ -88,12 +88,15 @@ PICOOC 没有与 Garmin 的集成，但可以把数据导出发送到你的邮�
 
 1. **Stacks → Add stack → Repository**，在 **Source** 中选择 `picooc2garmin`。
 2. **Repository reference**：`refs/heads/main`，**Compose path**：`compose.yaml`。不需要 Webhook。
-3. **Environment variables → Advanced mode**：粘贴 [`.env.example`](.env.example) 的内容——所有变量都会填入默认值。填写 `IMAP_USER` 和 `IMAP_PASSWORD`（见[配置](#配置)），不需要的行可以删除。
+3. **Environment variables → Advanced mode**：粘贴 [`.env.example`](../.env.example) 的内容——所有变量都会填入默认值。填写 `IMAP_USER` 和 `IMAP_PASSWORD`（见[配置](#配置)），不需要的行可以删除。
 4. 点击 **Deploy the stack**，然后[登录 Garmin](#登录-garmin)。
 
 **更新。** 开启 polling 后，Portainer 会发现新的提交并重新部署 stack，而 `compose.yaml` 中的 `pull_policy: always` 会让它拉取最新镜像——不需要 Portainer 的付费选项 *Re-pull image*。手动更新：**Pull and redeploy**。
 
-如果 Portainer 无法访问 GitHub，可以选择 **Web editor** 代替 **Repository**，粘贴 [`compose.yaml`](compose.yaml) 的内容。
+- 删除 stack 时其卷会保留（已验证），所以 Garmin 会话不会丢失。**同名**的新 stack 会接管旧的 `<stack>_garmin_tokens` 卷——无需重新登录。
+- 重命名或迁移 stack 后，Portainer 可能将其显示为 **Inactive**，点击 Start 会提示该 stack“already running”。重启 Portainer 无效，**Pull and redeploy** 可以解决。
+
+如果 Portainer 无法访问 GitHub，可以选择 **Web editor** 代替 **Repository**，粘贴 [`compose.yaml`](../compose.yaml) 的内容。
 
 ### Docker Compose
 
@@ -279,12 +282,12 @@ Extra Health Garmin 只能获取 PICOOC 写入 Health Connect 的数据，身体
 
 ## 在 Windows 上本地运行
 
-没有服务器？同样的同步可以在导出的文件上手动运行——见 [`windows/`](windows/README.md)。
+没有服务器？同样的同步可以在导出的文件上手动运行——见 [`windows/`](../windows/README.md)。
 
 ## 工具
 
-[`tools/`](tools/) 中的一次性脚本，用于重做 Garmin 中的历史数据，例如在新增字段后重新上传全部数据。它们会**删除数据**——请谨慎使用。
-在本地运行（环境配置见 [`windows/`](windows/README.md)），脚本使用你自己的 Garmin 会话登录。
+[`tools/`](../tools/) 中的一次性脚本，用于重做 Garmin 中的历史数据，例如在新增字段后重新上传全部数据。它们会**删除数据**——请谨慎使用。
+在本地运行（环境配置见 [`windows/`](../windows/README.md)），脚本使用你自己的 Garmin 会话登录。
 
 | 脚本 | 参数 | 删除什么 |
 |---|---|---|
