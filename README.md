@@ -41,8 +41,9 @@ This bot reads those e-mails and uploads to Garmin Connect only the measurements
 | | Synced to Garmin |
 |---|---|
 | ⚖️ **Weight** | weight, body fat %, body water %, bone mass, BMI, visceral fat¹, lean mass as muscle mass¹ |
-| | ¹ can be turned off, see [Good to know](#good-to-know) |
 | 🩺 **Blood pressure** | systolic, diastolic, pulse |
+
+¹ can be turned off, see [Good to know](#good-to-know)
 
 ## How to sync
 
@@ -170,6 +171,11 @@ Telegram itself is checked every hour: if it's unreachable, the log says so in r
 ## Good to know
 
 - ✅ **Nothing is deleted or overwritten in Garmin** — only missing measurements are added (matched by time ±2 min).
+- 🗑️ **Deletions aren't synced.** If you delete a wrong measurement in PICOOC, it stays in Garmin. And if you delete it only in Garmin, the bot uploads it again with the next export — to the bot it's a missing measurement. To get rid of an entry:
+  1. delete it in the PICOOC app;
+  2. delete it in Garmin Connect by hand — open the weigh-in or blood pressure reading (on the web: *Health Stats → Weight* or *Blood Pressure*) and delete it.
+
+  The scripts in [Tools](#tools) don't fit this: they delete everything in the export's date range, not a single entry.
 - 📬 A processed e-mail is marked as read; the last `KEEP_EMAILS` exports of each type are kept, older ones deleted (every export contains the full history). If something fails, the e-mail stays **unread**; details are in the container logs.
 - 📝 The log stays quiet: a startup summary (mailbox, Garmin account, latest data), then only uploaded measurements and errors.
 - 🕗 PICOOC exports **weight** times in UTC+8 and **blood pressure** in local time — both are converted to real time.
@@ -231,14 +237,14 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 
 | | picooc-garmin-sync | Extra Health Garmin |
 |---|---|---|
-| Runs | On a server | Android app in the background |
-| Phone in the sync | Not involved, only the PICOOC app itself | Required, Android only |
+| Phone not involved in the sync | ✅ only the PICOOC app itself is needed | ❌ the app runs constantly in the background |
+| Doesn't use phone battery, RAM and CPU | ✅ | ❌ |
 | Phones without Google services (Huawei) and older Android | ✅ works wherever the PICOOC app works | ❌ needs a working Health Connect |
-| Phone battery, RAM, CPU | Not used | Used constantly in the background |
-| Speed | 1–5 min after an export | About every 3 hours, or a manual button |
-| What you do | Tap export in PICOOC | Nothing |
+| Speed | ✅ 1–5 min after an export | ❌ about every 3 hours, or a manual button |
+| No action needed from you | ❌ export from PICOOC | ✅ |
 | Weight | ✅ | ✅ |
 | Body fat % | ✅ | ✅ |
+| Lean mass (in the muscle mass field) | ✅ | ✅ |
 | BMI | ✅ | ✅ |
 | Bone mass | ✅ | ❌ |
 | Body water % | ✅ | ❌ |
@@ -247,7 +253,7 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 | Error alerts (incl. Garmin sign-in lost) | ✅ Telegram | ✅ on the phone |
 | New data notifications | ✅ Telegram | ❌ |
 | Other scales and monitors | ❌ PICOOC only | ✅ anything in Health Connect, plus Bluetooth BP monitors |
-| Infrastructure | A server and a mailbox | None |
+| No infrastructure of your own | ❌ needs a server and a mailbox | ❌ needs an Android phone; the app is installed and updated by hand from GitHub |
 
 Extra Health Garmin only gets what PICOOC writes to Health Connect, and for body composition that's just weight, body fat % and lean mass. Both tools put lean mass into Garmin's muscle mass field (why — see [Good to know](#good-to-know)).
 
