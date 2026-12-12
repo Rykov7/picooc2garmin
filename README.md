@@ -168,7 +168,7 @@ Telegram itself is checked every hour: if it's unreachable, the log says so in r
 
 ## Health Connect
 
-Recent versions of the PICOOC app can write measurements to Android **Health Connect**. **This project doesn't need it** — it works from the e-mail export.
+Recent versions of the PICOOC app can write measurements to Android **[Health Connect](https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata)**. **This project doesn't need it** — it works from the e-mail export.
 
 - Health Connect is an on-device store: data stays on the phone, there is no cloud or server API. Only Android apps on the same phone can read it, so a server-side bot can't.
 - Garmin Connect only *writes* to Health Connect and never reads from it, so it won't pick up PICOOC data from there.
