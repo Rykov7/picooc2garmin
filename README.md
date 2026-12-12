@@ -276,7 +276,10 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 | Automatic updates | ✅ via Portainer ([recommended setup](#portainer)) | ❌ by hand, download each new version from GitHub | — |
 | No infrastructure of your own | ❌ needs a server and a mailbox | ❌ needs a phone with Android 9+ and Google services | ✅ |
 
-Automatic updates matter most when something breaks on Garmin's side: a fix for this bot reaches every Portainer installation by itself, while with a phone app each user has to notice the failure, find out what happened and install the new version by hand.
+Automatic updates matter most when something breaks on Garmin's side. Garmin has no open API for uploading weight, so both tools sign in to Garmin Connect the same unofficial way — the way the [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) library does it (Extra Health Garmin reimplements the same protocol in Kotlin). If Garmin changes its sign-in, both break. Then the difference is:
+
+- **picooc2garmin** uses the library itself: we pick up the fix from its large community, release a new image, and with the Portainer setup it reaches every user by itself.
+- **Extra Health Garmin** has to port the fix to Kotlin on its own, and every user has to notice the failure, figure out what happened and download the new version from GitHub by hand.
 
 Manual entry looks the simplest, but it actually takes the most steps: open Garmin Connect, find weight, type the number, date and time — after every single weigh-in. A PICOOC export is a few taps once a month, and it carries over the whole history with no typos.
 

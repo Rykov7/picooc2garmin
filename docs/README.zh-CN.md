@@ -276,7 +276,10 @@ Telegram 本身每小时检查一次：如果无法访问，日志中会以红�
 | 自动更新 | ✅ 通过 Portainer（[推荐方式](#portainer)） | ❌ 手动，从 GitHub 下载新版本 | — |
 | 无需自建基础设施 | ❌ 需要服务器和邮箱 | ❌ 需要一部 Android 9+ 且有 Google 服务的手机 | ✅ |
 
-当 Garmin 那边出问题时，自动更新最为重要：本机器人的修复会自动送达每个通过 Portainer 安装的实例，而使用手机应用时，每个用户都得自己发现故障、弄清原因，再手动安装新版本。
+当 Garmin 那边出问题时，自动更新最为重要。Garmin 没有用于上传体重的开放 API，所以两个工具都以同样的非官方方式登录 Garmin Connect——也就是 [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) 库的方式（Extra Health Garmin 用 Kotlin 重新实现了同一协议）。如果 Garmin 更改登录方式，两者都会失效。区别在于：
+
+- **picooc2garmin** 直接使用该库：我们采用其庞大社区的修复，发布新镜像，通过 Portainer 安装的用户会自动获得更新。
+- **Extra Health Garmin** 需要自己把修复移植到 Kotlin，而每个用户都得自己发现故障、弄清原因，再从 GitHub 手动下载新版本。
 
 手动录入看起来最简单，但实际上步骤最多：打开 Garmin Connect，找到体重，输入数字、日期和时间——每次称重后都要来一遍。从 PICOOC 导出每月只需点几下，而且能一次带过全部历史，不会输错。
 
