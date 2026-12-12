@@ -40,7 +40,7 @@ This bot reads those e-mails and uploads to Garmin Connect only the measurements
 
 | | Synced to Garmin |
 |---|---|
-| ⚖️ **Weight** | weight, body fat %, muscle mass, body water %, bone mass, visceral fat, BMR, BMI |
+| ⚖️ **Weight** | weight, body fat %, muscle mass, body water %, bone mass, visceral fat, BMI |
 | 🩺 **Blood pressure** | systolic, diastolic, pulse |
 
 ## How to sync
@@ -198,7 +198,6 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 | Bone mass | ✅ | ❌ |
 | Body water % | ✅ | ❌ |
 | Visceral fat | ✅ | ❌ |
-| BMR | ✅ | ❌ |
 | Blood pressure | ✅ | ✅ |
 | Error alerts (incl. Garmin sign-in lost) | ✅ Telegram | ✅ on the phone |
 | New data notifications | ✅ Telegram | ❌ |
