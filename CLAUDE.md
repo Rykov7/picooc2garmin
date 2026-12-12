@@ -16,8 +16,8 @@ Installable package `src/picooc_garmin_sync/`, console scripts declared in `pypr
 
 - `garmin.py` — shared login (tokens first, interactive fallback only with a TTY).
 - `sync.py` also exposes the library API the bot uses in-process: `load_exports`, `plan`, `upload`, `describe`.
-- `notify.py` — Telegram via Bot API with stdlib `urllib` (no extra dependency). Each user uses **their own bot** (a shared bot would mean sharing its token). `TELEGRAM_CHAT` may be a username: resolved through `getUpdates` after the user sends `/start`, cached in `$GARMIN_TOKENS/telegram_chat.json`. Telegram failures must never crash the bot. `TELEGRAM_API_URL` (default `https://api.telegram.org`) points to a reverse proxy where Telegram is blocked — the user's bot server is in Russia and goes through an nginx proxy on another server (nginx example in README).
-- `windows/` — niche manual-run option (bat + README). `tools/` — one-off **destructive** Garmin cleanup scripts, documented in README → Tools; not in the image.
+- `notify.py` — Telegram via Bot API with stdlib `urllib` (no extra dependency). Each user uses **their own bot** (a shared bot would mean sharing its token). `TELEGRAM_CHAT` may be a username: resolved through `getUpdates` after the user sends `/start`, cached in `$GARMIN_TOKENS/telegram_chat.json`. Telegram failures must never crash the bot. `TELEGRAM_API_URL` (a bare domain, default `api.telegram.org`; `https://` is prepended when there's no scheme) points to a reverse proxy where Telegram is blocked — the user's bot server is in Russia and goes through an nginx proxy on another server (nginx example in README).
+- `windows/` — niche manual-run option (bat + README). `tools/` — one-off **destructive** scripts `delete_weight.py` / `delete_bp.py`: delete everything in the date range of the given export, reuse the package's `load_exports` / `connect`. Documented in README → Tools; not in the image.
 
 ## PICOOC data quirks (verified against real data)
 

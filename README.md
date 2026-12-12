@@ -40,7 +40,7 @@ This bot reads those e-mails and uploads to Garmin Connect only the measurements
 
 | | Synced to Garmin |
 |---|---|
-| ⚖️ **Weight** | weight, body fat %, body water %, bone mass, visceral fat, BMR, BMI |
+| ⚖️ **Weight** | weight, body fat %, muscle mass, body water %, bone mass, visceral fat, BMR, BMI |
 | 🩺 **Blood pressure** | systolic, diastolic, pulse |
 
 ## How to sync
@@ -57,6 +57,13 @@ That's it. Within a few minutes the new measurements appear in Garmin Connect.
 Weight and blood pressure are exported separately — repeat the steps for each one you need.
 
 <br clear="right">
+
+### How often to export
+
+Every export contains the full history, so skipping one loses nothing — the next one catches up.
+
+- 🩺 **Blood pressure** — about **once a month** is enough. Garmin doesn't use it in any analytics; it's just a log.
+- ⚖️ **Weight** — once a month, or after a noticeable change, so the Garmin chart and body fat % (used for Fitness Age) stay current.
 
 ## Installation
 
@@ -121,7 +128,7 @@ Optional Telegram alerts from **your own** bot.
 |---|:---:|---|
 | `TELEGRAM_BOT_TOKEN` | — | Bot token from BotFather |
 | `TELEGRAM_CHAT` | — | Your `@username` or numeric chat id |
-| `TELEGRAM_API_URL` | `https://api.telegram.org` | Bot API address. Set it to your own reverse proxy if Telegram is blocked from the server (see below) |
+| `TELEGRAM_API_URL` | `api.telegram.org` | Bot API domain (`https://` is added automatically). Set it to your own reverse proxy if Telegram is blocked from the server (see below) |
 | `NOTIFY_GARMIN_AUTH` | `true` | Garmin session expired — the message contains the command to sign in again |
 | `NOTIFY_ERRORS` | `true` | Mailbox unavailable, or an export e-mail couldn't be processed |
 | `NOTIFY_WEIGHT` | `false` | New weigh-ins were uploaded (date, weight, body fat) |
@@ -131,7 +138,7 @@ Optional Telegram alerts from **your own** bot.
 <details>
 <summary>Telegram blocked on your server? Proxy it through another one</summary>
 
-On a server where Telegram is reachable, add an nginx reverse proxy (then `certbot --nginx -d tg.example.com`) and set `TELEGRAM_API_URL=https://tg.example.com`:
+On a server where Telegram is reachable, add an nginx reverse proxy (then `certbot --nginx -d tg.example.com`) and set `TELEGRAM_API_URL=tg.example.com`:
 
 ```nginx
 server {
@@ -173,7 +180,28 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 
 - Health Connect is an on-device store: data stays on the phone, there is no cloud or server API. Only Android apps on the same phone can read it, so a server-side bot can't.
 - Garmin Connect only *writes* to Health Connect and never reads from it, so it won't pick up PICOOC data from there.
-- For fully automatic weight sync without the export button you'd need an Android app on the phone that reads Health Connect and uploads to Garmin, e.g. the open-source [Extra Health Garmin](https://github.com/zamotkin/extrahealthgarmin) (weight and body composition, no blood pressure). If you use it, don't sync weight through this bot as well.
+- For fully automatic weight sync without the export button you'd need an Android app on the phone that reads Health Connect and uploads to Garmin, e.g. the open-source [Extra Health Garmin](https://github.com/zamotkin/extrahealthgarmin) (blood pressure too). If you use both, don't sync the same data through each, or you'll get duplicates.
+
+### Compared to Extra Health Garmin
+
+| | picooc-garmin-sync | Extra Health Garmin |
+|---|---|---|
+| Runs | On a server | Android app in the background |
+| Phone in the sync | Not involved, only the PICOOC app itself | Required, Android only |
+| Phone battery, RAM, CPU | Not used | Used constantly in the background |
+| Speed | ≤ 5 min after an export | About every 3 hours, or a manual button |
+| What you do | Tap export in PICOOC | Nothing |
+| Weight, body fat %, muscle mass | ✅ | ✅ |
+| Bone mass, body water %, BMR | ✅ | ❌ PICOOC doesn't write them to Health Connect |
+| Visceral fat | ✅ | ❌ Health Connect has no such field |
+| BMI | ✅ from PICOOC | ✅ calculated from height |
+| Blood pressure | ✅ | ✅ |
+| Notifications | ✅ Telegram | On the phone |
+| Other scales and monitors | ❌ PICOOC only | ✅ anything in Health Connect, plus Bluetooth BP monitors |
+| Infrastructure | A server and a mailbox | None |
+
+If you want to keep your phone free of background work a server can do, this bot is the lighter choice for the phone.
+
 
 ## Run locally on Windows
 
@@ -181,22 +209,30 @@ No server? The same sync can be run by hand on exported files — see [`windows/
 
 ## Tools
 
-One-off scripts in [`tools/`](tools/) for fixing history in Garmin. They **delete data** — use with care.
+One-off scripts in [`tools/`](tools/) for redoing history in Garmin, e.g. to re-upload everything after a new field was added. They **delete data** — use with care.
 Run them locally (see [`windows/`](windows/README.md) for the setup), they sign in with your own Garmin session.
 
-| Script | Arguments | What it deletes |
+| Script | Argument | What it deletes |
 |---|---|---|
-| `tools/fix_garmin_weights.py` | weight export file, blood pressure export file | All Garmin weigh-ins on the days present in the weight export, and all blood pressure readings in the BP export's date range |
-| `tools/fix_bp.py` | blood pressure export file | All Garmin blood pressure readings in the export's date range |
+| `tools/delete_weight.py` | weight export file | **All** Garmin weigh-ins from the first to the last date in the file |
+| `tools/delete_bp.py` | blood pressure export file | **All** Garmin blood pressure readings from the first to the last date in the file |
 
-The arguments are paths to the files PICOOC sent by e-mail (save the attachments, e.g. to Downloads). File names depend on the app language; quote paths with spaces. Windows example from the repository root:
+- The argument is a file PICOOC sent by e-mail: save the attachment, e.g. to Downloads. File names depend on the app language; quote paths with spaces.
+- The period comes from the file you pass. Every PICOOC export contains the full history, so any fresh export covers all years.
+- Everything in that period is deleted, including manual entries and readings from other devices.
+- Without `--apply` the script only prints what it would delete.
+
+Example: re-upload all weight data (Windows, from the repository root):
 
 ```bat
-:: dry run — only print what would be deleted
-.venv\Scripts\python.exe tools\fix_bp.py "%USERPROFILE%\Downloads\Blood pressure data file.csv"
+:: 1. check what would be deleted
+.venv\Scripts\python.exe tools\delete_weight.py "%USERPROFILE%\Downloads\Health data file.xlsx"
 
-:: delete weight and blood pressure
-.venv\Scripts\python.exe tools\fix_garmin_weights.py "%USERPROFILE%\Downloads\Health data file.xlsx" "%USERPROFILE%\Downloads\Blood pressure data file.csv" --apply
+:: 2. delete
+.venv\Scripts\python.exe tools\delete_weight.py "%USERPROFILE%\Downloads\Health data file.xlsx" --apply
+
+:: 3. upload again from the same file
+windows\picooc_to_garmin.bat "%USERPROFILE%\Downloads\Health data file.xlsx"
 ```
 
-Without `--apply` they only print what would be deleted. Afterwards run the sync again to re-upload clean data.
+Instead of step 3 you can export from PICOOC again: the bot uploads everything that's missing.

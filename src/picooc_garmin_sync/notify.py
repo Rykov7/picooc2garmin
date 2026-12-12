@@ -2,7 +2,7 @@
 
 Переменные окружения:
   TELEGRAM_BOT_TOKEN   — токен вашего бота от @BotFather
-  TELEGRAM_API_URL     — адрес Bot API, по умолчанию https://api.telegram.org. Укажите свой
+  TELEGRAM_API_URL     — домен Bot API, по умолчанию api.telegram.org (https:// подставляется сам). Укажите свой
                          обратный прокси, если Telegram недоступен с сервера.
   TELEGRAM_CHAT        — куда писать: числовой chat_id или username (@name / name).
                          Username превращается в chat_id через getUpdates — для этого
@@ -22,10 +22,11 @@ import urllib.parse
 import urllib.request
 
 TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-API_URL = (os.environ.get("TELEGRAM_API_URL") or "https://api.telegram.org").strip().rstrip("/")
-if "://" not in API_URL:          # «tg.example.com» без схемы — считаем, что https
+DEFAULT_API = "api.telegram.org"
+API_URL = (os.environ.get("TELEGRAM_API_URL") or DEFAULT_API).strip().rstrip("/")
+if "://" not in API_URL:          # обычно указывают только домен — схема всегда https
     API_URL = "https://" + API_URL
-PROXIED = API_URL != "https://api.telegram.org"
+PROXIED = urllib.parse.urlsplit(API_URL).netloc != DEFAULT_API
 CHAT = os.environ.get("TELEGRAM_CHAT", "").strip()
 CACHE = pathlib.Path(os.environ.get("GARMIN_TOKENS") or "~/.garminconnect").expanduser() / "telegram_chat.json"
 
