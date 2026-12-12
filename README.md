@@ -260,20 +260,20 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 | Phones without Google services and Android below 9 | ✅ works wherever the PICOOC app works | ❌ Health Connect needs Android 9+ and Google services | ✅ |
 | Speed | ✅ under 5 min after an export | ❌ about every 3 hours, or a manual button | ✅ right after entry |
 | No action needed from you | ❌ export from PICOOC | ✅ | ❌ every weigh-in typed by hand |
-| No typing mistakes | ✅ data is taken from PICOOC as is | ✅ | ❌ easy to mistype the weight, date or time |
+| No typing mistakes | ✅ | ✅ | ❌ easy to mistype |
 | Weight | ✅ | ✅ | ✅ |
 | Body fat % | ✅ | ✅ | ❌ |
 | Lean mass (in the muscle mass field) | ✅ | ✅ | ❌ |
-| Fields that don't match Garmin's meaning can be turned off | ✅ `UPLOAD_LEAN_MASS`, `UPLOAD_VISCERAL_FAT` | ❌ no setting — only by revoking lean mass access in Health Connect | — |
+| Fields that don't match Garmin's meaning can be turned off | ✅ `UPLOAD_LEAN_MASS`, `UPLOAD_VISCERAL_FAT` | ✅ via Health Connect permissions | — |
 | BMI | ✅ | ✅ | ❌ |
 | Bone mass | ✅ | ❌ | ❌ |
 | Body water % | ✅ | ❌ | ❌ |
 | Visceral fat | ✅ | ❌ | ❌ |
-| Blood pressure | ✅ | ✅ | ✅ by hand |
+| Blood pressure | ✅ | ✅ | ✅ |
 | Error alerts (incl. Garmin sign-in lost) | ✅ Telegram | ✅ on the phone | — |
 | New data notifications | ✅ Telegram | ❌ | ❌ |
-| Other scales and monitors | ❌ PICOOC only | ✅ anything in Health Connect, plus Bluetooth BP monitors | ✅ any |
-| No infrastructure of your own | ❌ needs a server and a mailbox | ❌ needs a phone with Android 9+ and Google services; the app is installed and updated by hand from GitHub | ✅ |
+| Other scales and monitors | ❌ PICOOC only | ✅ | ✅ |
+| No infrastructure of your own | ❌ needs a server and a mailbox | ❌ needs a phone with Android 9+ and Google services | ✅ |
 
 Manual entry looks the simplest, but it actually takes the most steps: open Garmin Connect, find weight, type the number, date and time — after every single weigh-in. A PICOOC export is a few taps once a month, and it carries over the whole history with no typos.
 
