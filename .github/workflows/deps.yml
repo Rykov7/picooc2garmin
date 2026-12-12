@@ -59,4 +59,4 @@ jobs:
           git commit -am "Update dependencies: ${summary:-dev tools}"
           git push
           # push от GITHUB_TOKEN не запускает другие workflow — запускаем сборку образа явно
-          gh workflow run docker.yml --ref main
+          gh api -X POST "repos/${{ github.repository }}/actions/workflows/docker.yml/dispatches" -f ref=main
