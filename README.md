@@ -3,7 +3,7 @@
 # 🔄 picooc-garmin-sync
 
 **Your PICOOC scale and blood pressure monitor — in Garmin Connect.**
-One tap in the PICOOC app, and the data shows up in Garmin as if you owned a Garmin Index scale.
+One tap in the PICOOC app, and your scale weigh-ins and blood pressure monitor readings show up in Garmin Connect with as much detail as Garmin can store.
 
 [![Docker image](https://github.com/Rykov7/picooc-garmin-sync/actions/workflows/docker.yml/badge.svg)](https://github.com/Rykov7/picooc-garmin-sync/actions/workflows/docker.yml)
 [![ghcr.io](https://img.shields.io/badge/ghcr.io-picooc--garmin--sync-2496ED?logo=docker&logoColor=white)](https://github.com/Rykov7/picooc-garmin-sync/pkgs/container/picooc-garmin-sync)
