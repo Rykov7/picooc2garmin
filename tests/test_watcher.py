@@ -107,3 +107,17 @@ def test_startup_message(monkeypatch):
     assert "Почта" in text and "Rykov" in text and "каждые" in text
     kind, text = watcher.startup_message("bbbbbbb")
     assert kind == "startup" and "Изменение" not in text
+
+
+def test_banner_mail_counts_total_and_unseen(monkeypatch):
+    class Imap:
+        def __init__(self, host): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def login(self, u, p): pass
+        def select(self, box, readonly=False): pass
+        def search(self, charset, *crit):
+            return "OK", [b"1 2" if "UNSEEN" in crit else b"1 2 3 4 5 6"]
+    monkeypatch.setattr(watcher.imaplib, "IMAP4_SSL", Imap)
+    line = watcher.check_mail()[0]
+    assert "писем от PICOOC" in line and "6" in line and "новых" in line and "2" in line

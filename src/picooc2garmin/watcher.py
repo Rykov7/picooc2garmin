@@ -56,7 +56,8 @@ green = lambda s: c("32", s)
 red   = lambda s: c("1;31", s)
 yell  = lambda s: c("33", s)
 bold  = lambda s: c("1", s)
-OK, FAIL, WARN = green("✓"), red("✗"), yell("!")
+# «×» из Latin-1 есть в любом шрифте; «✗» в некоторых просмотрщиках логов рисуется запасным шрифтом без цвета
+OK, FAIL, WARN = green("✓"), red("×"), yell("!")
 
 LOGO = [  # «PICOOC 2 Garmin», шрифт figlet small
     (" ___ _                 ", "  ___  ", "  ___                _      "),
@@ -115,9 +116,11 @@ def check_mail():
             imap.login(USER, PASSWORD)
             imap.select("INBOX", readonly=True)
             _, data = imap.search(None, *criteria())
-            n = len(data[0].split())
+            total = len(data[0].split())
+            _, data = imap.search(None, *criteria("UNSEEN"))
+            unseen = len(data[0].split())
         STATUS["mail"] = (True, "вход выполнен")
-        return [f"{OK} {green('вход выполнен')}, новых писем от PICOOC: {bold(n)}"]
+        return [f"{OK} {green('вход выполнен')}, писем от PICOOC: {bold(total)}, новых: {bold(unseen)}"]
     except Exception as e:
         STATUS["mail"] = (False, f"{type(e).__name__}: {e}")
         return [f"{FAIL} {red('вход не выполнен')}", red(f"{type(e).__name__}: {e}"),
@@ -179,13 +182,18 @@ def check_garmin():
     return lines
 
 
+def gap():
+    """Пустая строка баннера. Пробел, а не пустота: просмотрщики логов (Portainer) схлопывают пустые строки."""
+    print(" ", flush=True)
+
+
 def banner():
-    print(flush=True)
+    gap()
     for p, two, g in LOGO:
         print("  " + teal(p) + gray(two) + blue(g), flush=True)
-    print(flush=True)
+    gap()
     print(f"  {gray('версия')} {version_text()}   {gray('время')} {now():%d.%m.%Y %H:%M} {gray(TZ_NAME)}", flush=True)
-    print(flush=True)
+    gap()
 
     mail = check_mail()
     rows = [("Почта", f"{USER}  {gray('@ ' + HOST)}")]
@@ -193,6 +201,8 @@ def banner():
     rows += [
         ("Отправитель", ", ".join(ALLOWED)),
         ("Опрос", poll_text()),
+        ("", gray(f"письма с выгрузками: храню последние {KEEP} каждого типа" if KEEP else
+                  "письма с выгрузками: храню все")),
     ]
     g_lines = check_garmin()
     rows.append(("", ""))
@@ -207,15 +217,13 @@ def banner():
         rows.append(("", gray("уведомления: " + (", ".join(on) if on else "все выключены"))))
     else:
         rows.append(("Telegram", gray("не настроен — уведомления выключены")))
-    rows.append(("", gray(f"письма с выгрузками: храню последние {KEEP} каждого типа" if KEEP else
-                          "письма с выгрузками: храню все")))
 
     width = max(len(k) for k, _ in rows) + 2
     for k, v in rows:
         print(f"  {bold(k.ljust(width)) if k else ' ' * width}{v}", flush=True)
-    print(flush=True)
+    gap()
     print(gray("  " + "─" * 58), flush=True)
-    print(flush=True)
+    gap()
 
 
 # ---------- Garmin ----------
@@ -431,8 +439,7 @@ def telegram_changed(ok, error):
         queued = notify.pending()
         log(f"{OK} Telegram снова работает" + (f", отправляю отложенные уведомления: {queued}" if queued else ""))
     else:
-        log(f"{FAIL} {red('Telegram: уведомления не доставляются')}: {error}")
-        log("  причина — сеть/прокси, токен бота или чат (бот заблокирован, не нажат /start)")
+        log(f"{FAIL} Telegram: уведомления не доставляются: {error}")
         log("  уведомления будут отложены и отправлены, когда связь восстановится")
 
 
