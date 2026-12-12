@@ -73,7 +73,7 @@ PICOOC 没有与 Garmin 的集成，但可以把数据导出发送到你的邮�
 
 ### Portainer
 
-以下步骤适用于 Portainer 2.45 社区版（Community Edition）——全部功能在免费版中都可用。
+**推荐方式：** 开启 polling 后，每次有新提交 Portainer 都会自动更新机器人。以下步骤适用于 Portainer 2.45 社区版（Community Edition）——全部功能在免费版中都可用。
 
 **1. 源（只需一次）。** 不能直接在 stack 中填写仓库地址，需要先创建一个源：
 
@@ -273,6 +273,7 @@ Telegram 本身每小时检查一次：如果无法访问，日志中会以红�
 | 错误提醒（包括 Garmin 登录失效） | ✅ Telegram | ✅ 手机通知 | — |
 | 新数据通知 | ✅ Telegram | ❌ | ❌ |
 | 其他体脂秤和血压计 | ❌ 仅限 PICOOC | ✅ | ✅ |
+| 自动更新 | ✅ 通过 Portainer（[推荐方式](#portainer)） | ❌ 手动，从 GitHub 下载新版本 | — |
 | 无需自建基础设施 | ❌ 需要服务器和邮箱 | ❌ 需要一部 Android 9+ 且有 Google 服务的手机 | ✅ |
 
 手动录入看起来最简单，但实际上步骤最多：打开 Garmin Connect，找到体重，输入数字、日期和时间——每次称重后都要来一遍。从 PICOOC 导出每月只需点几下，而且能一次带过全部历史，不会输错。

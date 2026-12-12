@@ -73,7 +73,7 @@ You need a server with Docker, a mailbox that receives the PICOOC exports (the e
 
 ### Portainer
 
-These steps are for Portainer 2.45 Community Edition — everything below works in the free version.
+**Recommended setup:** with polling on, Portainer updates the bot by itself on every new commit. These steps are for Portainer 2.45 Community Edition — everything below works in the free version.
 
 **1. Source (once).** You can't type the repository URL straight into the stack — create a source first:
 
@@ -273,6 +273,7 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 | Error alerts (incl. Garmin sign-in lost) | ✅ Telegram | ✅ on the phone | — |
 | New data notifications | ✅ Telegram | ❌ | ❌ |
 | Other scales and monitors | ❌ PICOOC only | ✅ | ✅ |
+| Automatic updates | ✅ via Portainer ([recommended setup](#portainer)) | ❌ by hand, download each new version from GitHub | — |
 | No infrastructure of your own | ❌ needs a server and a mailbox | ❌ needs a phone with Android 9+ and Google services | ✅ |
 
 Manual entry looks the simplest, but it actually takes the most steps: open Garmin Connect, find weight, type the number, date and time — after every single weigh-in. A PICOOC export is a few taps once a month, and it carries over the whole history with no typos.
