@@ -171,6 +171,19 @@ Telegram itself is checked every hour: if it's unreachable, the log says so in r
 - 📝 The log stays quiet: a startup summary (mailbox, Garmin account, latest data), then only uploaded measurements and errors.
 - 🕗 PICOOC exports **weight** times in UTC+8 and **blood pressure** in local time — both are converted to real time.
 - 💪 **Muscle mass is not uploaded.** Garmin's field is *skeletal* muscle mass. The PICOOC app shows skeletal muscle %, but it isn't in the export. The export's "Muscles %" is everything except fat and bone (about 56 kg at 75.7 kg body weight, versus about 33 kg of skeletal muscle), so it doesn't fit that field.
+
+  <details>
+  <summary>Why we don't calculate skeletal muscle ourselves</summary>
+
+  We tried to derive it from the export columns and compared the result with the app on 9 weigh-ins from 2020–2026 (one man):
+
+  - The export's "Muscles %" is exactly water % + protein %, with no exceptions. So PICOOC derives its metrics from each other.
+  - Skeletal muscle is best explained by body water, bone mass and age. Even so, the result is off from the app by up to ~0.15 percentage points (≈0.1 kg). Without age, the formula was off by 0.5 points on weigh-ins from five years earlier.
+  - PICOOC's calculation almost certainly uses height, sex and exact age. A formula fitted to one person can't be checked for women, children or people of a different build.
+
+  So the idea is shelved: an empty field is better than a number we can't stand behind. One thing is certain: skeletal muscle is far less than lean body mass (about 33 kg versus 59 kg in the example above).
+
+  </details>
 - 🚫 **Metabolic age** is not uploaded: Garmin web shows it as a garbage number.
 - ⚠️ Garmin access uses the unofficial [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) library. If Garmin changes its sign-in, the bot may stop working until the library is updated.
 
