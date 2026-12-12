@@ -27,6 +27,7 @@ One tap in the PICOOC app, and the data shows up in Garmin as if you owned a Gar
 - [Configuration](#configuration)
 - [Notifications](#notifications)
 - [Good to know](#good-to-know)
+- [Health Connect](#health-connect)
 - [Run locally on Windows](#run-locally-on-windows)
 - [Tools](#tools)
 
@@ -164,6 +165,14 @@ Telegram itself is checked every hour: if it's unreachable, the log says so in r
 - 🕗 PICOOC exports **weight** times in UTC+8 and **blood pressure** in local time — both are converted to real time.
 - 🚫 **Metabolic age** and **muscle %** are not uploaded: Garmin web shows metabolic age as garbage, and PICOOC's muscle % is closer to lean mass than to skeletal muscle.
 - ⚠️ Garmin access uses the unofficial [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) library. If Garmin changes its sign-in, the bot may stop working until the library is updated.
+
+## Health Connect
+
+Recent versions of the PICOOC app can write measurements to Android **Health Connect**. **This project doesn't need it** — it works from the e-mail export.
+
+- Health Connect is an on-device store: data stays on the phone, there is no cloud or server API. Only Android apps on the same phone can read it, so a server-side bot can't.
+- Garmin Connect only *writes* to Health Connect and never reads from it, so it won't pick up PICOOC data from there.
+- For fully automatic weight sync without the export button you'd need an Android app on the phone that reads Health Connect and uploads to Garmin, e.g. the open-source [Extra Health Garmin](https://github.com/zamotkin/extrahealthgarmin) (weight and body composition, no blood pressure). If you use it, don't sync weight through this bot as well.
 
 ## Run locally on Windows
 
