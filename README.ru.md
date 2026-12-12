@@ -3,7 +3,7 @@
 # 🔄 picooc-garmin-sync
 
 **Весы и тонометр PICOOC — в Garmin Connect.**
-Одно нажатие в приложении PICOOC — и в Garmin Connect появляются взвешивания с весов и замеры давления с тонометра, с максимально полным набором данных, которые Garmin умеет хранить.
+Сделайте в приложении PICOOC выгрузку данных на почту — и через несколько минут взвешивания с весов и замеры давления с тонометра появятся в Garmin Connect, с максимально полным набором данных, которые Garmin умеет хранить. Вес и давление выгружаются отдельно, но в каждой выгрузке вся история, так что достаточно делать это раз в месяц.
 
 [![Docker image](https://github.com/Rykov7/picooc-garmin-sync/actions/workflows/docker.yml/badge.svg)](https://github.com/Rykov7/picooc-garmin-sync/actions/workflows/docker.yml)
 [![ghcr.io](https://img.shields.io/badge/ghcr.io-picooc--garmin--sync-2496ED?logo=docker&logoColor=white)](https://github.com/Rykov7/picooc-garmin-sync/pkgs/container/picooc-garmin-sync)
