@@ -171,6 +171,16 @@ Telegram itself is checked every hour: if it's unreachable, the log says so in r
 - 📝 The log stays quiet: a startup summary (mailbox, Garmin account, latest data), then only uploaded measurements and errors.
 - 🕗 PICOOC exports **weight** times in UTC+8 and **blood pressure** in local time — both are converted to real time.
 - 📱 **Visceral fat shows only on Garmin Connect web**, not in the mobile app. The app shows only what Garmin's own scales measure. Index S2 doesn't measure visceral fat, so the app has no screen for it, even though Garmin stores the value and the web shows it. Garmin's own scales send six metrics: weight, BMI, body fat %, skeletal muscle mass, bone mass and body water %. Visceral fat on top of that comes only from this bot.
+
+  <details>
+  <summary>Where Garmin's visceral fat comes from, and why the scales differ</summary>
+
+  - The field dates back to the **Tanita BC-1000** scale (around 2010). It sent data over ANT+ to Forerunner watches and on to Garmin Connect: weight, body fat and water were shown on the watch, and six more metrics — visceral fat, muscle mass, metabolic age and others — were stored in Garmin Connect. That's why Garmin's data format has fields its own Index scales don't measure.
+  - **The visceral fat scale is Tanita's:** 1 to 59, with 1–12 healthy and above 12 excessive. PICOOC uses its own scale: judging by the app, up to 6 is normal, 7–10 "needs attention", 11 and up "requires special attention". The same number can mean different things in Garmin and in PICOOC: by PICOOC's standards 7–9 is already worth watching, by Tanita's it's still healthy. The bot passes PICOOC's number as is, with no conversion — nobody has published an exact mapping between the scales.
+  - **"Muscle mass" has also changed meaning.** For Tanita it was total muscle mass including the water in muscles, close to lean body mass. Garmin Index S2 writes skeletal muscle into the same field. So we treat the current meaning — skeletal muscle, as on Garmin's own scales — as the right one.
+  - **Chart jumps when you switch scales are normal.** Every manufacturer calculates body composition with its own formula, so on the day you switch, the fat, water, bone and visceral fat charts will shift. That's not an error but a change of method, like in any statistics after the counting method changes. Compare trends within one period rather than absolute numbers before and after.
+
+  </details>
 - 💪 **Muscle mass is not uploaded.** Garmin's field is labelled "Skeletal Muscle Mass": that's how it reads for a Garmin Index S2 scale, where the value is about 38% of body weight — real skeletal muscle. The PICOOC app shows skeletal muscle %, but it isn't in the export. The export's "Muscles %" is everything except fat and bone (about 56 kg at 75.7 kg body weight, versus about 33 kg of skeletal muscle), so it doesn't fit that field.
 
   <details>
@@ -227,7 +237,7 @@ Extra Health Garmin only gets what PICOOC writes to Health Connect, and for body
 
 So Garmin ends up showing about 26 kg more skeletal muscle than there really is. This bot leaves that field empty.
 
-It's not just about accuracy. If you later switch to a Garmin Index or any other scale that measures real skeletal muscle, the Garmin chart suddenly drops by almost half, and your history can't be compared with the new data. An empty field avoids that: the history simply starts with the first real measurement.
+It's not just about accuracy. If you later switch to a Garmin Index or any other scale that measures real skeletal muscle, the Garmin skeletal muscle chart drops by almost half. A small shift when switching scales is normal (see "Where Garmin's visceral fat comes from, and why the scales differ"), but a twofold drop isn't a change of method — it's a different quantity. An empty field avoids that: the history simply starts with the first real measurement.
 
 If you want to keep your phone free of background work a server can do, this bot is the lighter choice for the phone.
 
