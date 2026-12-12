@@ -79,3 +79,7 @@ Installable package `src/picooc2garmin/`, console scripts declared in `pyproject
 - Run locally: `uv venv && uv pip install -r requirements/requirements.txt -r requirements/dev.txt && uv pip install --no-deps . && uv run --no-sync pytest`. `requirements/dev.in` is constrained by `requirements.txt` (`-c`).
 - `.github/workflows/docker.yml`: tests on Python 3.12 and 3.14, the image is built only after they pass (PRs: tests only).
 - `.github/workflows/deps.yml`: nightly at 00:17 UTC (03:17 MSK) `uv pip compile --upgrade`; if pins changed, tests run on both Pythons, then it commits to `main` and dispatches `docker.yml` (a `GITHUB_TOKEN` push doesn't trigger workflows by itself). Portainer polling picks the new commit up. A failing run leaves `main` untouched and GitHub e-mails the owner.
+
+## Docs rule
+
+README states only what was verified (by test, by reading the code, or by the user). No guesses about how long sessions live, what "usually" happens, etc. — if it wasn't checked, leave it out or say plainly that it's unverified.
