@@ -27,7 +27,7 @@ Installable package `src/picooc_garmin_sync/`, console scripts declared in `pypr
 - **Weight timestamps are UTC+8** (China). **Blood pressure timestamps are the phone's local time** (`TZ`, default Europe/Moscow). Don't unify them.
 - `Muscles(%)` = 100 − fat% − bone% (lean mass without bone). Uploaded as Garmin `muscle_mass` in kg (weight × % / 100) — the same slot Health Connect lean mass lands in via other sync apps.
 - `Metabolic age` is not uploaded: Garmin stores it ×(ms per year) and the web UI shows garbage. Garmin mobile app doesn't show it at all.
-- `BMR(kcal)` is not uploaded: Garmin stores it but shows it nowhere.
+- `BMR(kcal)` is not uploaded: Garmin accepts `basal_met` in the FIT file but drops it — weigh-ins uploaded with BMR read back (Personal API, Dec 2026) have no BMR field at all. Garmin returns: weight, bmi, bodyFat, bodyWater, boneMass, muscleMass, physiqueRating, visceralFat, metabolicAge.
 - `Arrhythmia` has no Garmin field.
 - Exports arrive from `service_int@picooc.com`.
 
