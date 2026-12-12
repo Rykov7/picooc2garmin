@@ -240,7 +240,7 @@ Telegram itself is checked every hour: if it's unreachable, the log says so in r
   </details>
 - 🚫 **Metabolic age** is not uploaded: Garmin web shows it as a garbage number.
 - 🚫 **BMR (basal metabolic rate)** is not uploaded. PICOOC calculates it, and Garmin's upload format accepts the field, but doesn't keep it. We checked: we uploaded weigh-ins with BMR and read them back from Garmin — there's no BMR field at all, neither on the web nor in the app. Garmin silently drops the value, so sending it is pointless.
-- ⚠️ Garmin access uses the unofficial [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) library. If Garmin changes its sign-in, the bot may stop working until the library is updated.
+- ⚠️ Garmin access uses the unofficial [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) library. If Garmin changes its sign-in, the bot may stop working until the library is updated. When that happens, the fix ships as a new image: with the [recommended Portainer setup](#portainer) every installation updates itself, nothing to do on your side. Until then the bot reports the problem in the log and, if enabled, in Telegram.
 
 ## Health Connect
 
@@ -275,6 +275,8 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 | Other scales and monitors | ❌ PICOOC only | ✅ | ✅ |
 | Automatic updates | ✅ via Portainer ([recommended setup](#portainer)) | ❌ by hand, download each new version from GitHub | — |
 | No infrastructure of your own | ❌ needs a server and a mailbox | ❌ needs a phone with Android 9+ and Google services | ✅ |
+
+Automatic updates matter most when something breaks on Garmin's side: a fix for this bot reaches every Portainer installation by itself, while with a phone app each user has to notice the failure, find out what happened and install the new version by hand.
 
 Manual entry looks the simplest, but it actually takes the most steps: open Garmin Connect, find weight, type the number, date and time — after every single weigh-in. A PICOOC export is a few taps once a month, and it carries over the whole history with no typos.
 

@@ -240,7 +240,7 @@ Telegram 本身每小时检查一次：如果无法访问，日志中会以红�
   </details>
 - 🚫 **代谢年龄**不会上传：Garmin 网页版会把它显示成一个乱码般的数字。
 - 🚫 **基础代谢率（BMR）**不会上传。PICOOC 会计算它，Garmin 的上传格式也接受这个字段，但并不保存。我们验证过：上传带有 BMR 的称重记录后再从 Garmin 读回——根本没有 BMR 字段，网页版和应用中都没有。Garmin 会悄悄丢弃这个值，所以上传它没有意义。
-- ⚠️ 访问 Garmin 使用的是非官方库 [python-garminconnect](https://github.com/cyberjunky/python-garminconnect)。如果 Garmin 更改了登录方式，在该库更新之前机器人可能无法工作。
+- ⚠️ 访问 Garmin 使用的是非官方库 [python-garminconnect](https://github.com/cyberjunky/python-garminconnect)。如果 Garmin 更改了登录方式，在该库更新之前机器人可能无法工作。 出现这种情况时，修复会以新镜像发布：使用[推荐的 Portainer 安装方式](#portainer)时，所有安装都会自动更新，无需你做任何操作。在此之前，机器人会在日志中报告问题，如已开启，也会通过 Telegram 通知。
 
 ## Health Connect
 
@@ -275,6 +275,8 @@ Telegram 本身每小时检查一次：如果无法访问，日志中会以红�
 | 其他体脂秤和血压计 | ❌ 仅限 PICOOC | ✅ | ✅ |
 | 自动更新 | ✅ 通过 Portainer（[推荐方式](#portainer)） | ❌ 手动，从 GitHub 下载新版本 | — |
 | 无需自建基础设施 | ❌ 需要服务器和邮箱 | ❌ 需要一部 Android 9+ 且有 Google 服务的手机 | ✅ |
+
+当 Garmin 那边出问题时，自动更新最为重要：本机器人的修复会自动送达每个通过 Portainer 安装的实例，而使用手机应用时，每个用户都得自己发现故障、弄清原因，再手动安装新版本。
 
 手动录入看起来最简单，但实际上步骤最多：打开 Garmin Connect，找到体重，输入数字、日期和时间——每次称重后都要来一遍。从 PICOOC 导出每月只需点几下，而且能一次带过全部历史，不会输错。
 
