@@ -189,7 +189,7 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 | Runs | On a server | Android app in the background |
 | Phone in the sync | Not involved, only the PICOOC app itself | Required, Android only |
 | Phone battery, RAM, CPU | Not used | Used constantly in the background |
-| Speed | ≤ 5 min after an export | About every 3 hours, or a manual button |
+| Speed | 1–5 min after an export | About every 3 hours, or a manual button |
 | What you do | Tap export in PICOOC | Nothing |
 | Weight | ✅ | ✅ |
 | Body fat % | ✅ | ✅ |
@@ -200,7 +200,8 @@ Recent versions of the PICOOC app can write measurements to Android **[Health Co
 | Visceral fat | ✅ | ❌ |
 | BMR | ✅ | ❌ |
 | Blood pressure | ✅ | ✅ |
-| Notifications | ✅ Telegram | On the phone |
+| Error alerts (incl. Garmin sign-in lost) | ✅ Telegram | ✅ on the phone |
+| New data notifications | ✅ Telegram | ❌ |
 | Other scales and monitors | ❌ PICOOC only | ✅ anything in Health Connect, plus Bluetooth BP monitors |
 | Infrastructure | A server and a mailbox | None |
 
