@@ -76,7 +76,11 @@ Weight and blood pressure are exported separately — repeat the steps for each 
 
 ### How often to export
 
-Every export contains the full history, so skipping one loses nothing — the next one catches up.
+As often as you like — there is no schedule to keep. Every export contains the full history, so skipping one loses nothing: the next one catches up.
+
+That's the difference from typing data into Garmin by hand, where every single record means opening the app and filling in the form again. Here it is one export, whether it covers one new weigh-in or several years of history.
+
+If you want a rule of thumb:
 
 - 🩺 **Blood pressure** — about **once a month** is enough. Garmin doesn't use it in any analytics; it's just a log.
 - ⚖️ **Weight** — once a month, or after a noticeable change, so the Garmin chart and body fat % (used for Fitness Age) stay current.
