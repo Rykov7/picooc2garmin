@@ -46,3 +46,5 @@ for d, n in sorted(days.items()):
 
 total = sum(days.values())
 print(f"\nВзвешиваний: {total}", "(удалены)" if apply else "(проверка, ничего не удалено; удалить — добавьте --apply)")
+if apply:
+    print("Теперь сделайте экспорт в PICOOC (или запустите upload) — не раньше, чем скрипт закончил работу.")

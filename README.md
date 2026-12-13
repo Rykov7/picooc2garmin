@@ -338,6 +338,7 @@ Run them locally (see [`windows/`](windows/README.md) for the setup), they sign 
 - **Everything** in that period is deleted: the bot's entries, **manual entries** and readings from other devices. If you used to type in your weight by hand, that goes too.
 - When switching to another scale, there's nothing to delete: new measurements simply continue the history where it ended.
 - Without `--apply` the script only prints what it would delete.
+- **Don't export from PICOOC while the script is running** (deleting six years of history takes about 20 minutes). The bot handles each e-mail once: if one arrives during the deletion, the bot restores only the days already deleted, and the script then deletes the rest — leaving gaps in the history. If that happened, wait for the deletion to finish and export once more: the bot uploads what's missing, without duplicates.
 
 Example: re-upload all weight data (Windows, from the repository root):
 
