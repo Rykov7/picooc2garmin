@@ -19,6 +19,7 @@ Export your data from the PICOOC app to e-mail, and within minutes your scale we
 ## Contents
 
 - [What it does](#what-it-does)
+- [What you need](#what-you-need)
 - [How to sync](#how-to-sync)
 - [Installation](#installation)
   - [Portainer](#portainer)
@@ -46,6 +47,18 @@ This bot reads those e-mails and uploads to Garmin Connect only the measurements
 
 ¹ can be turned off, see [Good to know](#good-to-know)
 
+## What you need
+
+This is a server-side tool: the bot runs all the time and checks the mailbox by itself.
+
+1. **A PICOOC scale or blood pressure monitor** and an account in the PICOOC app.
+2. **A Garmin Connect account.**
+3. **A server with Docker** that runs around the clock: a VPS or a home server. The image is built for amd64 and arm64. No inbound ports or domain are needed — the bot only makes outgoing connections to the mailbox, Garmin and Telegram.
+4. **A mailbox with IMAP access** and an app password. It has to be the e-mail of your PICOOC account — that's where the exports go. A dedicated mailbox is best: the bot marks PICOOC e-mails as read and deletes old exports.
+5. **A Telegram bot** — optional, for [notifications](#notifications).
+
+No server? The same sync can be run by hand on a computer — see [Run locally on Windows](#run-locally-on-windows).
+
 ## How to sync
 
 <img src="docs/picooc-export.gif" alt="PICOOC export walkthrough" width="260" align="right">
@@ -69,8 +82,6 @@ Every export contains the full history, so skipping one loses nothing — the ne
 - ⚖️ **Weight** — once a month, or after a noticeable change, so the Garmin chart and body fat % (used for Fitness Age) stay current.
 
 ## Installation
-
-You need a server with Docker, a mailbox that receives the PICOOC exports (the e-mail of your PICOOC account; a dedicated one is best) and a Garmin Connect account.
 
 ### Portainer
 
