@@ -335,7 +335,7 @@ Extra Health Garmin 只能获取 PICOOC 写入 Health Connect 的数据，身体
 
 ## 在 Windows 上本地运行
 
-没有服务器？同样的同步可以在导出的文件上手动运行——见 [`windows/`](../windows/README.md)。
+没有服务器？同样的同步可以在导出的文件上手动运行——见 [`windows/`](../windows/README.zh-CN.md)。
 
 ## 工具
 
@@ -362,7 +362,7 @@ delete-weight --apply --reupload   # 2. 删除，并让机器人重新上传全�
 - 删除六年的历史大约需要 20 分钟。**命令运行期间不要在 PICOOC 中导出：** 机器人对每封邮件只处理一次，只会恢复已经删除的那些天，而命令随后会删掉其余的。如果已经发生，等删除结束后再导出一次——机器人会补上缺少的记录，不会重复。
 - 更换体脂秤时无需删除任何东西：新的测量会接着历史继续记录。
 
-没有服务器时，在 Windows 上（环境配置见 [`windows/`](../windows/README.md)），同样的命令接受导出文件：
+没有服务器时，在 Windows 上（环境配置见 [`windows/`](../windows/README.zh-CN.md)），同样的命令接受导出文件：
 
 ```bat
 .venv\Scripts\delete-weight.exe "%USERPROFILE%\Downloads\Health data file.xlsx" --apply

@@ -20,7 +20,7 @@ Installable package `src/picooc2garmin/`, console scripts declared in `pyproject
 - `garmin.py` — shared login (tokens first, interactive fallback only with a TTY).
 - `sync.py` also exposes the library API the bot uses in-process: `load_exports`, `plan`, `upload`, `describe`.
 - `notify.py` — Telegram via Bot API with stdlib `urllib` (no extra dependency). Each user uses **their own bot** (a shared bot would mean sharing its token). `TELEGRAM_CHAT` may be a username: resolved through `getUpdates` after the user sends `/start`, cached in `$GARMIN_TOKENS/telegram_chat.json`. Telegram failures must never crash the bot. `TELEGRAM_API_URL` (a bare domain, default `api.telegram.org`; `https://` is prepended when there's no scheme) points to a reverse proxy where Telegram is blocked — the user's bot server is in Russia and goes through an nginx proxy on another server (nginx example in README).
-- `windows/` — niche manual-run option (bat + README). There is no `tools/` folder any more: the delete scripts became the console commands above so they work inside the container (the user runs them from the Portainer console).
+- `windows/` — niche manual-run option: `upload.bat` (runs the `upload.exe` console script pip creates in `.venv\Scripts`) + README in three languages (`README.md`, `README.ru.md`, `README.zh-CN.md`; each main README links to its own language). There is no `tools/` folder any more: the delete scripts became the console commands above so they work inside the container (the user runs them from the Portainer console).
 
 ## PICOOC data quirks (verified against real data)
 
