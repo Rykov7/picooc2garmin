@@ -9,13 +9,20 @@ class Api:
         self.deleted = []
 
     def get_weigh_ins(self, start, end):
-        days = [("2026-06-29", 1), ("2026-12-11", 2), ("2027-05-01", 1)]
-        return {"dailyWeightSummaries": [{"summaryDate": d, "allWeightMetrics": [{}] * n}
-                                         for d, n in days if start <= d <= end]}
+        def m(pk, utc, grams):
+            t = pd.Timestamp(utc, tz="UTC")
+            return {"samplePk": pk, "timestampGMT": int(t.timestamp() * 1000), "weight": grams,
+                    "calendarDate": t.tz_convert("Europe/Moscow").strftime("%Y-%m-%d")}
+        records = [m(1, "2026-06-29 06:45", 76200), m(2, "2026-12-11 06:10", 75000),
+                   m(3, "2026-12-11 19:38", 75700), m(4, "2027-05-01 07:00", 74000)]
+        days = {}
+        for r in records:
+            if start <= r["calendarDate"] <= end:
+                days.setdefault(r["calendarDate"], []).append(r)
+        return {"dailyWeightSummaries": [{"summaryDate": d, "allWeightMetrics": ms} for d, ms in days.items()]}
 
-    def delete_weigh_ins(self, day, delete_all):
-        assert delete_all is True
-        self.deleted.append(day)
+    def delete_weigh_in(self, pk, day):
+        self.deleted.append((pk, day))
 
     def get_blood_pressure(self, start, end):
         ms = [{"measurementTimestampLocal": "2026-12-07T11:34:56.0", "systolic": 125, "diastolic": 82, "version": 7}]
@@ -39,11 +46,13 @@ def test_dry_run_deletes_nothing(api, weight_file, capsys):
     assert api.deleted == []
     out = capsys.readouterr().out
     assert "за период: 3" in out and "Ничего не удалено" in out
+    # два взвешивания в один день — две отдельные строки со своим местным временем
+    assert "11.12.2026 09:10  75.0 кг" in out and "11.12.2026 22:38  75.7 кг" in out
 
 
 def test_apply_deletes_only_days_inside_export_period(api, weight_file):
     cleanup.run("weight", [str(weight_file), "--apply"])
-    assert api.deleted == ["2026-06-29", "2026-12-11"]      # 2027-05-01 — вне выгрузки
+    assert api.deleted == [(1, "2026-06-29"), (2, "2026-12-11"), (3, "2026-12-11")]   # 2027-05-01 — вне выгрузки
 
 
 def test_bp_apply(api, bp_file):
@@ -82,5 +91,5 @@ def test_reupload_marks_newest_export_unread(api, weight_file, bp_file, monkeypa
 
     monkeypatch.setattr(cleanup.imaplib, "IMAP4_SSL", Imap)
     cleanup.run("weight", ["--apply", "--reupload"])
-    assert api.deleted == ["2026-06-29", "2026-12-11"]
+    assert [pk for pk, _ in api.deleted] == [1, 2, 3]
     assert Imap.stored == [(b"3", "-FLAGS", "\\Seen")]       # письмо с весом, а не более свежее с давлением

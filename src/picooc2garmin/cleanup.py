@@ -10,14 +10,13 @@
 """
 import argparse
 import imaplib
-import logging
 import sys
 import time
 
 import pandas as pd
 
 from .garmin import connect
-from .sync import chunks, load_exports
+from .sync import LOCAL_TZ, chunks, load_exports
 
 LABEL = {"weight": "веса", "bp": "давления"}
 PAUSE = 0.4   # между запросами на удаление, чтобы не упереться в лимиты Garmin
@@ -65,18 +64,24 @@ def mark_unread(uid):
 
 
 def delete_weight(api, start, end, apply, out=print, pause=PAUSE):
-    days = {}
+    """Удаляет взвешивания по одному: каждая запись — отдельная строка со своим временем."""
+    found = []
     for s, e in chunks(start, end, 365):
         for day in api.get_weigh_ins(s, e).get("dailyWeightSummaries") or []:
-            n = len(day.get("allWeightMetrics") or [])
-            if n:
-                days[day["summaryDate"]] = n
-    for i, (d, n) in enumerate(sorted(days.items()), 1):
-        out(f"[{i}/{len(days)}] {d}: {n}" + (" → удаляю" if apply else ""))
+            for m in day.get("allWeightMetrics") or []:
+                found.append((m, m.get("calendarDate") or day["summaryDate"]))
+    found.sort(key=lambda x: x[0].get("timestampGMT") or 0)
+    for i, (m, day) in enumerate(found, 1):
+        ts = m.get("timestampGMT")
+        when = (pd.Timestamp(ts, unit="ms", tz="UTC").tz_convert(LOCAL_TZ).strftime("%d.%m.%Y %H:%M")
+                if ts else day)
+        grams = m.get("weight")
+        what = f"{grams / 1000:.1f} кг" if grams else "?"
+        out(f"[{i}/{len(found)}] {when}  {what}" + (" → удаляю" if apply else ""))
         if apply:
-            api.delete_weigh_ins(d, delete_all=True)
+            api.delete_weigh_in(m["samplePk"], day)
             time.sleep(pause)
-    return sum(days.values())
+    return len(found)
 
 
 def delete_bp(api, start, end, apply, out=print, pause=PAUSE):
@@ -86,8 +91,10 @@ def delete_bp(api, start, end, apply, out=print, pause=PAUSE):
             for m in summ.get("measurements") or []:
                 found.append((m, (m.get("measurementTimestampLocal") or summ.get("startDate"))[:10]))
     for i, (m, day) in enumerate(found, 1):
-        out(f"[{i}/{len(found)}] {m.get('measurementTimestampLocal', day)} "
-            f"{m.get('systolic')}/{m.get('diastolic')}" + (" → удаляю" if apply else ""))
+        local = m.get("measurementTimestampLocal")
+        when = pd.Timestamp(local[:19]).strftime("%d.%m.%Y %H:%M") if local else day
+        out(f"[{i}/{len(found)}] {when}  {m.get('systolic')}/{m.get('diastolic')}"
+            + (" → удаляю" if apply else ""))
         if apply:
             api.delete_blood_pressure(m["version"], day)
             time.sleep(pause)
@@ -118,9 +125,6 @@ def run(kind, argv=None):
     print(f"Период: {start:%d.%m.%Y} — {end:%d.%m.%Y}, записей в выгрузке: {len(df)}")
 
     api = connect(interactive=True)
-    # библиотека предупреждает «Multiple weigh-ins found for <дата>» про каждый день с несколькими
-    # взвешиваниями; мы удаляем с delete_all=True, так что это не ошибка — убираем шум
-    logging.getLogger("garminconnect").setLevel(logging.ERROR)
     total = (delete_weight if kind == "weight" else delete_bp)(api, start, end, a.apply)
 
     if not a.apply:
