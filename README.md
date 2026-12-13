@@ -325,32 +325,32 @@ No server? The same sync can be run by hand on exported files — see [`windows/
 
 ## Tools
 
-One-off scripts in [`tools/`](tools/) for redoing history in Garmin, e.g. to re-upload everything after a new field was added. They **delete data** — use with care.
-Run them locally (see [`windows/`](windows/README.md) for the setup), they sign in with your own Garmin session.
+The `delete-weight` and `delete-bp` commands are for redoing history in Garmin — for example, re-uploading it after a new field was added. They **delete data** — use with care. The bot itself never deletes anything from Garmin; these commands only run when you start them.
 
-| Script | Argument | What it deletes |
-|---|---|---|
-| `tools/delete_weight.py` | weight export file | **All** Garmin weigh-ins from the first to the last date in the file |
-| `tools/delete_bp.py` | blood pressure export file | **All** Garmin blood pressure readings from the first to the last date in the file |
+The commands are already in the container and work from any directory. In Portainer: container → **Console** → `/bin/sh`. From the server: `docker exec -it picooc2garmin delete-weight`.
 
-- The argument is a file PICOOC sent by e-mail: save the attachment, e.g. to Downloads. File names depend on the app language; quote paths with spaces.
-- The period comes from the file you pass. Every PICOOC export contains the full history, so any fresh export covers all years.
-- **Everything** in that period is deleted: the bot's entries, **manual entries** and readings from other devices. If you used to type in your weight by hand, that goes too.
-- When switching to another scale, there's nothing to delete: new measurements simply continue the history where it ended.
-- Without `--apply` the script only prints what it would delete.
-- **Don't export from PICOOC while the script is running** (deleting six years of history takes about 20 minutes). The bot handles each e-mail once: if one arrives during the deletion, the bot restores only the days already deleted, and the script then deletes the rest — leaving gaps in the history. If that happened, wait for the deletion to finish and export once more: the bot uploads what's missing, without duplicates.
+| Command | What it deletes |
+|---|---|
+| `delete-weight` | **All** Garmin weigh-ins from the first to the last date of the weight export |
+| `delete-bp` | **All** Garmin blood pressure readings from the first to the last date of the blood pressure export |
 
-Example: re-upload all weight data (Windows, from the repository root):
+Re-upload all weight data:
 
-```bat
-:: 1. check what would be deleted
-.venv\Scripts\python.exe tools\delete_weight.py "%USERPROFILE%\Downloads\Health data file.xlsx"
-
-:: 2. delete
-.venv\Scripts\python.exe tools\delete_weight.py "%USERPROFILE%\Downloads\Health data file.xlsx" --apply
-
-:: 3. upload again from the same file
-windows\upload.bat "%USERPROFILE%\Downloads\Health data file.xlsx"
+```sh
+delete-weight                      # 1. show what would be deleted
+delete-weight --apply --reupload   # 2. delete and ask the bot to upload everything again
 ```
 
-Instead of step 3 you can export from PICOOC again: the bot uploads everything that's missing.
+- **Where the period comes from.** You don't pass a file: the command finds the newest PICOOC e-mail with the right export in the mailbox (read ones included) and takes the period from it. Every PICOOC export contains the full history, so it covers all years. If there's no such e-mail, export from the app first.
+- **Without `--apply`** the command only shows what it would delete.
+- **`--reupload`** marks that e-mail unread after the deletion, and the bot uploads everything from it on its next mailbox check. Without this flag the data stays deleted until you export again.
+- **Everything** in the period is deleted: the bot's entries, **manual entries** and readings from other devices. If you used to type in your weight by hand, that goes too.
+- Deleting six years of history takes about 20 minutes. **Don't export from PICOOC while the command is running:** the bot handles each e-mail once and would restore only the days already deleted, and the command would then delete the rest. If that happened, export once more after the deletion finishes — the bot uploads what's missing, without duplicates.
+- When switching to another scale, there's nothing to delete: new measurements simply continue the history.
+
+Without a server, on Windows (setup in [`windows/`](windows/README.md)), the same commands take an export file:
+
+```bat
+.venv\Scripts\delete-weight.exe "%USERPROFILE%\Downloads\Health data file.xlsx" --apply
+windows\upload.bat "%USERPROFILE%\Downloads\Health data file.xlsx"
+```

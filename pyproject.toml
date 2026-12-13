@@ -14,6 +14,8 @@ dynamic = ["version", "dependencies"]
 watcher = "picooc2garmin.watcher:main"  # mail bot (container entrypoint)
 signin = "picooc2garmin.login:main"     # one-off Garmin sign-in
 upload = "picooc2garmin.sync:main"      # manual upload of export files
+delete-weight = "picooc2garmin.cleanup:main_weight"  # manual, destructive: redo Garmin history
+delete-bp = "picooc2garmin.cleanup:main_bp"
 
 [project.urls]
 Homepage = "https://github.com/Rykov7/picooc2garmin"

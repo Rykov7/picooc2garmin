@@ -324,32 +324,32 @@ Extra Health Garmin 只能获取 PICOOC 写入 Health Connect 的数据，身体
 
 ## 工具
 
-[`tools/`](../tools/) 中的一次性脚本，用于重做 Garmin 中的历史数据，例如在新增字段后重新上传全部数据。它们会**删除数据**——请谨慎使用。
-在本地运行（环境配置见 [`windows/`](../windows/README.md)），脚本使用你自己的 Garmin 会话登录。
+`delete-weight` 和 `delete-bp` 命令用于重做 Garmin 中的历史数据——例如在新增字段后重新上传。它们会**删除数据**——请谨慎使用。机器人本身从不删除 Garmin 中的任何数据，这些命令只在你手动运行时执行。
 
-| 脚本 | 参数 | 删除什么 |
-|---|---|---|
-| `tools/delete_weight.py` | 体重导出文件 | 文件中第一天到最后一天之间 Garmin 里的**全部**体重记录 |
-| `tools/delete_bp.py` | 血压导出文件 | 文件中第一天到最后一天之间 Garmin 里的**全部**血压记录 |
+命令已经包含在容器中，在任何目录下都能运行。在 Portainer 中：容器 → **Console** → `/bin/sh`。在服务器上：`docker exec -it picooc2garmin delete-weight`。
 
-- 参数是 PICOOC 通过邮件发来的文件：把附件保存下来，例如保存到“下载”文件夹。文件名取决于应用语言；路径中有空格时请加引号。
-- 时间范围取自你传入的文件。每次 PICOOC 导出都包含全部历史，所以任何一份新的导出都覆盖所有年份。
-- 该时间范围内的**一切**都会被删除：机器人上传的记录、**手动录入的记录**以及其他设备的测量。如果你以前手动录入过体重，这些也会被删除。
-- 更换体脂秤时无需删除任何东西：新的测量会从历史结束的地方继续记录。
-- 不加 `--apply` 时，脚本只显示将要删除的内容。
-- **脚本运行期间不要在 PICOOC 中导出**（删除六年的历史大约需要 20 分钟）。机器人对每封邮件只处理一次：如果邮件在删除过程中到达，机器人只会恢复已经删除的那些天，而脚本随后会删掉其余的——历史中就会出现空缺。如果已经发生，等删除结束后再导出一次：机器人会补上缺少的记录，不会重复。
+| 命令 | 删除什么 |
+|---|---|
+| `delete-weight` | 体重导出中第一天到最后一天之间 Garmin 里的**全部**体重记录 |
+| `delete-bp` | 血压导出中第一天到最后一天之间 Garmin 里的**全部**血压记录 |
 
-示例：重新上传全部体重数据（Windows，在仓库根目录执行）：
+重新上传全部体重数据：
 
-```bat
-:: 1. 查看将要删除的内容
-.venv\Scripts\python.exe tools\delete_weight.py "%USERPROFILE%\Downloads\Health data file.xlsx"
-
-:: 2. 删除
-.venv\Scripts\python.exe tools\delete_weight.py "%USERPROFILE%\Downloads\Health data file.xlsx" --apply
-
-:: 3. 用同一个文件重新上传
-windows\upload.bat "%USERPROFILE%\Downloads\Health data file.xlsx"
+```sh
+delete-weight                      # 1. 查看将要删除的内容
+delete-weight --apply --reupload   # 2. 删除，并让机器人重新上传全部数据
 ```
 
-除了第 3 步，你也可以在 PICOOC 中再导出一次：机器人会上传所有缺少的数据。
+- **时间范围从哪里来。** 不需要传文件：命令会在邮箱中找到最新一封带有相应导出的 PICOOC 邮件（包括已读邮件），并从中取得时间范围。每次 PICOOC 导出都包含全部历史，所以它覆盖所有年份。如果邮箱里没有这样的邮件，请先在应用中导出。
+- **不加 `--apply`** 时，命令只显示将要删除的内容。
+- **`--reupload`** 会在删除后把这封邮件标记为未读，机器人在下一次检查邮箱时会从中重新上传全部数据。不加这个参数，数据会保持删除状态，直到你再次导出。
+- 该时间范围内的**一切**都会被删除：机器人上传的记录、**手动录入的记录**以及其他设备的测量。如果你以前手动录入过体重，这些也会被删除。
+- 删除六年的历史大约需要 20 分钟。**命令运行期间不要在 PICOOC 中导出：** 机器人对每封邮件只处理一次，只会恢复已经删除的那些天，而命令随后会删掉其余的。如果已经发生，等删除结束后再导出一次——机器人会补上缺少的记录，不会重复。
+- 更换体脂秤时无需删除任何东西：新的测量会接着历史继续记录。
+
+没有服务器时，在 Windows 上（环境配置见 [`windows/`](../windows/README.md)），同样的命令接受导出文件：
+
+```bat
+.venv\Scripts\delete-weight.exe "%USERPROFILE%\Downloads\Health data file.xlsx" --apply
+windows\upload.bat "%USERPROFILE%\Downloads\Health data file.xlsx"
+```

@@ -13,13 +13,14 @@ Installable package `src/picooc2garmin/`, console scripts declared in `pyproject
 | `watcher` | `watcher.py` | Mail bot, container `ENTRYPOINT`: banner, IMAP polling, sync per e-mail |
 | `signin` | `login.py` | Interactive Garmin sign-in, tokens → `$GARMIN_TOKENS` |
 | `upload` | `sync.py` | Manual sync CLI. Flags: `--dry-run`, `--yes` |
+| `delete-weight`, `delete-bp` | `cleanup.py` | Manual, **destructive**: delete everything in Garmin within the export's date range. Export = newest PICOOC e-mail in the mailbox (or a file argument). Dry run unless `--apply`; `--reupload` marks that e-mail unread so the bot re-uploads |
 
 - `env.py` — `flag()` for boolean env vars (true/1/yes/on/да, false/0/no/off/нет), used by `notify.py` and `sync.py`.
 - `prompt.py` — terminal input: `secret()` echoes `*` per character (getpass shows nothing and users can't tell if a paste worked), `ask()`/`clean()` strip bracketed-paste markers `ESC[200~`/`ESC[201~` that web consoles (Portainer/xterm.js) insert.
 - `garmin.py` — shared login (tokens first, interactive fallback only with a TTY).
 - `sync.py` also exposes the library API the bot uses in-process: `load_exports`, `plan`, `upload`, `describe`.
 - `notify.py` — Telegram via Bot API with stdlib `urllib` (no extra dependency). Each user uses **their own bot** (a shared bot would mean sharing its token). `TELEGRAM_CHAT` may be a username: resolved through `getUpdates` after the user sends `/start`, cached in `$GARMIN_TOKENS/telegram_chat.json`. Telegram failures must never crash the bot. `TELEGRAM_API_URL` (a bare domain, default `api.telegram.org`; `https://` is prepended when there's no scheme) points to a reverse proxy where Telegram is blocked — the user's bot server is in Russia and goes through an nginx proxy on another server (nginx example in README).
-- `windows/` — niche manual-run option (bat + README). `tools/` — one-off **destructive** scripts `delete_weight.py` / `delete_bp.py`: delete everything in the date range of the given export, reuse the package's `load_exports` / `connect`. Documented in README → Tools; not in the image.
+- `windows/` — niche manual-run option (bat + README). There is no `tools/` folder any more: the delete scripts became the console commands above so they work inside the container (the user runs them from the Portainer console).
 
 ## PICOOC data quirks (verified against real data)
 
@@ -39,7 +40,7 @@ Installable package `src/picooc2garmin/`, console scripts declared in `pyproject
 
 - Access via unofficial `python-garminconnect` (browser-like login; Cloudflare-sensitive, may break — first fix is upgrading the library).
 - 2FA by e-mail is mandatory and can't be disabled. The code often doesn't arrive on the first try: empty input in `signin` restarts the login so Garmin sends a new code (`_ResendCode` is a `BaseException` on purpose — the library wraps any `Exception` from the MFA prompt). A code requested from a browser login (private tab) also works.
-- FIT/weigh-in uploads **never replace** existing entries — re-uploading creates duplicates. Dedup is ours: match by timestamp ±2 min before uploading. Never add delete logic to the bot.
+- FIT/weigh-in uploads **never replace** existing entries — re-uploading creates duplicates. Dedup is ours: match by timestamp ±2 min before uploading. Never add delete logic to the bot (`watcher`): deleting from Garmin happens only in the manual `delete-*` commands.
 - `get_weigh_ins` range works in ≤365-day chunks, blood pressure in 90-day chunks.
 
 ## Notifications & mailbox
