@@ -10,6 +10,7 @@
 """
 import argparse
 import imaplib
+import logging
 import sys
 import time
 
@@ -117,6 +118,9 @@ def run(kind, argv=None):
     print(f"Период: {start:%d.%m.%Y} — {end:%d.%m.%Y}, записей в выгрузке: {len(df)}")
 
     api = connect(interactive=True)
+    # библиотека предупреждает «Multiple weigh-ins found for <дата>» про каждый день с несколькими
+    # взвешиваниями; мы удаляем с delete_all=True, так что это не ошибка — убираем шум
+    logging.getLogger("garminconnect").setLevel(logging.ERROR)
     total = (delete_weight if kind == "weight" else delete_bp)(api, start, end, a.apply)
 
     if not a.apply:
