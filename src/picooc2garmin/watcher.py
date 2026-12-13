@@ -359,10 +359,20 @@ def process(imap, uid):
         api = garmin()
         todo = plan(api, exports)
         uploaded = {}
+        total = sum(len(df) for df in todo.values())
+        if total:  # молчим, если в выгрузке не было ничего нового
+            counts = ", ".join(f"{LABEL[k].lower()} — {records(len(df))}" for k, df in exports.items())
+            log(f"{blue('⬆')} {bold('Загружаю в Garmin')}: {records(total)}  {gray('выгрузка: ' + counts)}")
+        done = 0
         for kind, df in todo.items():
             for _, r in df.iterrows():
                 upload(api, kind, r)
-                uploaded.setdefault(kind, []).append((local(r.utc), describe(kind, r)))
+                done += 1
+                when, what = local(r.utc), describe(kind, r)
+                uploaded.setdefault(kind, []).append((when, what))
+                # строка появляется сразу после загрузки записи — по логу видно, что процесс идёт
+                branch = gray("└" if done == total else "├")
+                log(f"  {branch} {OK} {gray(f'[{done}/{total}]')} {LABEL[kind].lower()} {when}  {what}")
     except Exception as e:
         FAILED.add(uid)
         log(f"{FAIL} {red('ошибка обработки письма')} от {parseaddr(sender)[1]} — {subject}")
@@ -376,15 +386,8 @@ def process(imap, uid):
         return
 
     imap.uid("STORE", uid, "+FLAGS", "\\Seen")
-    if uploaded:  # молчим, если в выгрузке не было ничего нового
-        counts = ", ".join(f"{LABEL[k].lower()} — {records(len(df))}" for k, df in exports.items())
-        log(f"{blue('⬆')} {bold('Загружено в Garmin')}  {gray('выгрузка: ' + counts)}")
-        items = [(kind, when, what) for kind, rows in uploaded.items() for when, what in rows]
-        for i, (kind, when, what) in enumerate(items):
-            branch = gray("└" if i == len(items) - 1 else "├")
-            log(f"  {branch} {OK} {LABEL[kind].lower()} {when}  {what}")
-        for kind, rows in uploaded.items():
-            notify_uploaded(kind, rows)
+    for kind, rows in uploaded.items():
+        notify_uploaded(kind, rows)
     if KEEP:
         delete_older(imap)
 

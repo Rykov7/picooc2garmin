@@ -55,7 +55,7 @@ Installable package `src/picooc2garmin/`, console scripts declared in `pyproject
 
 - Startup: banner with mailbox + Garmin login status (green/red with the error text) and latest weight/BP.
 - Every notification attempt is logged with its variable: sent / queued / disabled (`notify.on_send`). Startup notifications (Garmin auth, startup check) are sent **after** the banner so log lines don't break it.
-- Uploads are logged as a tree: `⬆ Загружено в Garmin` then `├ ✓ …` / `└ ✓ …` rows. No "waiting for mail" line — the banner already shows the poll interval.
+- Uploads are logged as a tree **as they happen** (a full-history upload takes many minutes, the user must see progress): `⬆ Загружаю в Garmin: N записей` first, then one `├ ✓ [i/N] …` row right after each upload, `└` on the last. No "waiting for mail" line — the banner already shows the poll interval.
 - After that the log stays quiet: uploads (with total rows per export as diagnostics), deleted old e-mails, processing errors, mail/Garmin outage and recovery (once per state change). No per-poll lines.
 - Timestamps in local time (`TZ`). Container runs as PID 1 — keep the SIGTERM handler.
 

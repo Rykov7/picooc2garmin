@@ -82,8 +82,9 @@ def test_email_without_exports_stays_unread(env, tmp_path):
 def test_upload_log_is_a_tree(env, weight_file, bp_file, capsys):
     imap = FakeImap({"10": export_email(weight_file, bp_file)})
     watcher.process(imap, "10")
-    lines = [l for l in capsys.readouterr().out.splitlines() if "├" in l or "└" in l or "Загружено" in l]
-    assert "Загружено в Garmin" in lines[0]
+    lines = [l for l in capsys.readouterr().out.splitlines() if "├" in l or "└" in l or "Загружаю" in l]
+    assert "Загружаю в Garmin" in lines[0] and "4 записи" in lines[0]
+    assert "[1/4]" in lines[1] and "[4/4]" in lines[-1]
     assert sum("├" in l for l in lines) == 3 and "└" in lines[-1]
 
 
