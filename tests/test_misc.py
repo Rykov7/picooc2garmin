@@ -48,3 +48,20 @@ def test_secret_echoes_stars_and_drops_paste_markers():
     assert "RESULT=пароль9!" in text
     typed = text.split("RESULT=")[0]
     assert "*******" in typed and "пароль" not in typed
+
+
+def test_bot_own_files_are_not_a_garmin_session(tmp_path):
+    """version.txt пишется при каждом старте — без сессии бот всё равно должен сказать «нужен вход»."""
+    from picooc2garmin import garmin
+    (tmp_path / "version.txt").write_text("abc1234")
+    (tmp_path / "telegram_chat.json").write_text("{}")
+    with pytest.raises(FileNotFoundError, match="нужен вход"):
+        garmin.check_tokens(str(tmp_path))
+    (tmp_path / "garmin_tokens.json").write_text("{}")
+    garmin.check_tokens(str(tmp_path))
+
+
+def test_upload_rejects_unknown_flag(weight_file):
+    from picooc2garmin import sync
+    with pytest.raises(SystemExit):
+        sync.main([str(weight_file), "--dryrun", "--yes"])   # опечатка не должна привести к загрузке

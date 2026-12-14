@@ -9,23 +9,26 @@
     delete-weight "Health data file.xlsx" --apply    # период из файла, без почты
 """
 import argparse
-import imaplib
 import sys
 import time
 
 import pandas as pd
 
 from .garmin import connect
-from .sync import LOCAL_TZ, chunks, load_exports
+from .sync import LOCAL_TZ, chunks, load_exports, period
 
 LABEL = {"weight": "веса", "bp": "давления"}
 PAUSE = 0.4   # между запросами на удаление, чтобы не упереться в лимиты Garmin
 
 
-def period(df):
-    """Первый и последний день выгрузки с запасом в сутки (часовые пояса)."""
-    return (df["utc"].min().normalize() - pd.Timedelta(days=1),
-            df["utc"].max().normalize() + pd.Timedelta(days=1))
+def _watcher():
+    """Модуль бота: настройки почты он читает из окружения — в контейнере они есть."""
+    try:
+        from . import watcher
+    except KeyError as e:
+        sys.exit(f"Не задана переменная {e.args[0]} — без неё выгрузку из почты не взять. "
+                 "Передайте файл выгрузки аргументом.")
+    return watcher
 
 
 def from_file(kind, path):
@@ -37,11 +40,8 @@ def from_file(kind, path):
 
 def from_mailbox(kind):
     """Самое свежее письмо PICOOC с выгрузкой нужного типа. Возвращает (df, uid)."""
-    from . import watcher as w   # читает IMAP_USER / IMAP_PASSWORD из окружения — они есть в контейнере
-
-    with imaplib.IMAP4_SSL(w.HOST) as imap:
-        imap.login(w.USER, w.PASSWORD)
-        imap.select("INBOX", readonly=True)
+    w = _watcher()
+    with w.mailbox(readonly=True) as imap:
         _, data = imap.uid("SEARCH", None, *w.criteria())
         for uid in reversed(data[0].split()):
             msg = w.fetch(imap, uid)
@@ -55,11 +55,7 @@ def from_mailbox(kind):
 
 
 def mark_unread(uid):
-    from . import watcher as w
-
-    with imaplib.IMAP4_SSL(w.HOST) as imap:
-        imap.login(w.USER, w.PASSWORD)
-        imap.select("INBOX")
+    with _watcher().mailbox() as imap:
         imap.uid("STORE", uid, "-FLAGS", "\\Seen")
 
 

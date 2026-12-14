@@ -11,17 +11,17 @@
   NOTIFY_ERRORS        — почта недоступна, письмо не обработано (по умолчанию: да)
   NOTIFY_WEIGHT        — загружены новые взвешивания (по умолчанию: нет)
   NOTIFY_BP            — загружены новые замеры давления (по умолчанию: нет)
-  NOTIFY_STARTUP       — при запуске бота: связь с Telegram проверена (по умолчанию: нет)
+  NOTIFY_STARTUP       — сводка при каждом запуске бота (по умолчанию: нет)
+  NOTIFY_UPDATE        — сводка при запуске на новой версии (по умолчанию: да)
 """
 import html
 import json
 import os
-import pathlib
 import urllib.error
 import urllib.parse
 import urllib.request
 
-from .env import flag
+from .env import CHAT_CACHE, flag, state_dir
 
 TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
 DEFAULT_API = "api.telegram.org"
@@ -30,23 +30,24 @@ if "://" not in API_URL:          # обычно указывают только
     API_URL = "https://" + API_URL
 PROXIED = urllib.parse.urlsplit(API_URL).netloc != DEFAULT_API
 CHAT = os.environ.get("TELEGRAM_CHAT", "").strip()
-CACHE = pathlib.Path(os.environ.get("GARMIN_TOKENS") or "~/.garminconnect").expanduser() / "telegram_chat.json"
+CACHE = state_dir() / CHAT_CACHE
 
-
-
-ENABLED = {
-    "garmin_auth": flag("NOTIFY_GARMIN_AUTH", True),
-    "errors": flag("NOTIFY_ERRORS", True),
-    "weight": flag("NOTIFY_WEIGHT", False),
-    "bp": flag("NOTIFY_BP", False),
-    "startup": flag("NOTIFY_STARTUP", False),
-    "update": flag("NOTIFY_UPDATE", True),
+# вид уведомления → (переменная, включено по умолчанию, название для логов)
+KINDS = {
+    "garmin_auth": ("NOTIFY_GARMIN_AUTH", True, "вход в Garmin"),
+    "errors": ("NOTIFY_ERRORS", True, "ошибки"),
+    "weight": ("NOTIFY_WEIGHT", False, "вес"),
+    "bp": ("NOTIFY_BP", False, "давление"),
+    "startup": ("NOTIFY_STARTUP", False, "проверка при запуске"),
+    "update": ("NOTIFY_UPDATE", True, "обновление бота"),
 }
-VARS = {"garmin_auth": "NOTIFY_GARMIN_AUTH", "errors": "NOTIFY_ERRORS", "weight": "NOTIFY_WEIGHT",
-        "bp": "NOTIFY_BP", "startup": "NOTIFY_STARTUP",
-        "update": "NOTIFY_UPDATE"}
-TITLES = {"garmin_auth": "вход в Garmin", "errors": "ошибки", "weight": "вес", "bp": "давление",
-          "startup": "проверка при запуске", "update": "обновление бота"}
+VARS = {kind: var for kind, (var, _, _) in KINDS.items()}
+TITLES = {kind: title for kind, (_, _, title) in KINDS.items()}
+ENABLED = {kind: flag(var, default) for kind, (var, default, _) in KINDS.items()}
+
+
+def enabled_titles() -> list[str]:
+    return [TITLES[kind] for kind, on in ENABLED.items() if on]
 
 
 def configured() -> bool:

@@ -10,12 +10,14 @@ PICOOC, которых там ещё нет. Ничего не удаляет и
 телефона (TZ); оба переводятся в реальное. Совпадение с записью в Garmin — по
 времени ±2 мин. Метаболический возраст не загружается: Garmin показывает его неверно.
 """
+import argparse
 import datetime as dt
 import os
 import pathlib
 import sys
 import time
 import warnings
+import zipfile
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -34,6 +36,9 @@ except Exception:  # на Windows без пакета tzdata
 BP_TZ = LOCAL_TZ                                         # тонометр: местное время телефона
 TOLERANCE = pd.Timedelta(minutes=2)
 DOWNLOADS = pathlib.Path.home() / "Downloads"
+LABEL = {"weight": "Вес", "bp": "Давление"}
+# Выгрузка за 6 лет весит десятки килобайт. Предел — от «zip-бомбы» в письме с поддельным отправителем.
+MAX_EXPORT_BYTES = 20 * 2**20   # в распакованном виде
 
 
 # Заголовки колонок зависят от языка приложения PICOOC, поэтому колонки
@@ -71,7 +76,10 @@ def classify(df):
 def read_export(path):
     """Читает выгрузку PICOOC: ('weight' | 'bp', df) или (None, None)."""
     try:
-        return classify(pd.read_excel(path, engine="openpyxl"))  # xlsx, даже если файл .csv
+        with zipfile.ZipFile(path) as z:  # xlsx — это zip-архив, даже если файл назван .csv
+            if sum(i.file_size for i in z.infolist()) > MAX_EXPORT_BYTES:
+                return None, None
+        return classify(pd.read_excel(path, engine="openpyxl"))
     except Exception:
         return None, None
 
@@ -110,11 +118,15 @@ def missing(df, existing):
     return df[[not found(t) for t in df["utc"]]].sort_values("utc")
 
 
+def period(df):
+    """Первый и последний день выгрузки с запасом в сутки (часовые пояса)."""
+    return (df["utc"].min().normalize() - pd.Timedelta(days=1),
+            df["utc"].max().normalize() + pd.Timedelta(days=1))
+
+
 def existing_weights(api, df):
-    start = df["utc"].min().normalize() - pd.Timedelta(days=1)
-    end = df["utc"].max().normalize() + pd.Timedelta(days=1)
     out = []
-    for s, e in chunks(start, end, 365):
+    for s, e in chunks(*period(df), 365):
         for day in api.get_weigh_ins(s, e).get("dailyWeightSummaries") or []:
             for m in day.get("allWeightMetrics") or []:
                 if m.get("timestampGMT"):
@@ -123,16 +135,13 @@ def existing_weights(api, df):
 
 
 def existing_bp(api, df):
-    start = df["utc"].min().normalize() - pd.Timedelta(days=1)
-    end = df["utc"].max().normalize() + pd.Timedelta(days=1)
     out = []
-    for s, e in chunks(start, end, 90):
+    for s, e in chunks(*period(df), 90):
         for summ in api.get_blood_pressure(s, e).get("measurementSummaries") or []:
             for m in summ.get("measurements") or []:
                 ts = m.get("measurementTimestampGMT")
                 if ts:
-                    out.append(pd.Timestamp(ts).tz_localize("UTC") if pd.Timestamp(ts).tzinfo is None
-                               else pd.Timestamp(ts).tz_convert("UTC"))
+                    out.append(pd.to_datetime(ts, utc=True))  # без пояса — считается UTC
     return out
 
 
@@ -203,16 +212,20 @@ def upload(api, kind, r):
     time.sleep(0.5)
 
 
-LABEL = {"weight": "Вес", "bp": "Давление"}
-
 
 # ---------- CLI ----------
 def main(argv=None) -> None:
-    argv = sys.argv[1:] if argv is None else argv
-    args = [a for a in argv if not a.startswith("--")]
-    dry, yes = "--dry-run" in argv, "--yes" in argv
+    p = argparse.ArgumentParser(
+        prog="upload",
+        description="Загружает в Garmin Connect измерения из выгрузок PICOOC, которых там ещё нет. "
+                    "Ничего не удаляет и не изменяет.")
+    p.add_argument("files", nargs="*", type=pathlib.Path,
+                   help="файлы выгрузок; без них берутся самые свежие из папки «Загрузки»")
+    p.add_argument("--dry-run", action="store_true", help="только показать, что будет загружено")
+    p.add_argument("--yes", "-y", action="store_true", help="не спрашивать подтверждение")
+    a = p.parse_args(argv)
 
-    paths = [pathlib.Path(a) for a in args] or find_in_downloads()
+    paths = a.files or find_in_downloads()
     if not paths:
         sys.exit(f"Не нашёл выгрузок PICOOC в {DOWNLOADS}. Укажите файлы явно.")
     exports, skipped = load_exports(paths)
@@ -237,10 +250,10 @@ def main(argv=None) -> None:
     if not sum(len(df) for df in todo.values()):
         print("\nВсё уже в Garmin, загружать нечего.")
         return
-    if dry:
+    if a.dry_run:
         print("\n--dry-run: ничего не загружено.")
         return
-    if not yes and input("\nЗагрузить в Garmin? [y/N] ").strip().lower() not in ("y", "д", "yes", "да"):
+    if not a.yes and input("\nЗагрузить в Garmin? [y/N] ").strip().lower() not in ("y", "д", "yes", "да"):
         print("Отменено.")
         return
     for kind, df in todo.items():

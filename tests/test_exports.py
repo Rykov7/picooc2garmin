@@ -50,3 +50,14 @@ def test_chunks_cover_range_without_gaps():
     assert parts[0][0] == "2025-01-01" and parts[-1][1] == "2026-03-01"
     for (_, e1), (s2, _) in zip(parts, parts[1:]):
         assert pd.Timestamp(s2) - pd.Timestamp(e1) == pd.Timedelta(days=1)
+
+
+def test_oversized_archive_is_not_parsed(tmp_path, monkeypatch):
+    import zipfile
+    from picooc2garmin import sync
+    bomb = tmp_path / "bomb.xlsx"
+    with zipfile.ZipFile(bomb, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("xl/worksheets/sheet1.xml", b"0" * (sync.MAX_EXPORT_BYTES + 1))
+    assert bomb.stat().st_size < 100_000            # маленький файл, огромный после распаковки
+    monkeypatch.setattr(sync.pd, "read_excel", lambda *a, **k: pytest.fail("файл не должен разбираться"))
+    assert sync.read_export(bomb) == (None, None)

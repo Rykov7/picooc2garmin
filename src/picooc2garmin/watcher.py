@@ -17,15 +17,25 @@
 Если синхронизация не удалась, письмо остаётся непрочитанным и повторно пробуется
 после перезапуска контейнера, а при разлогине Garmin — сразу после нового входа.
 """
+import contextlib
 import datetime as dt
-import email, imaplib, os, pathlib, signal, sys, tempfile, time
+import email
+import imaplib
+import os
+import pathlib
+import signal
+import ssl
+import sys
+import tempfile
+import time
 from email.header import decode_header, make_header
 from email.utils import parseaddr
 from zoneinfo import ZoneInfo
 
-from . import __version__
-from . import notify
+from . import __version__, notify
+from .env import VERSION_FILE, state_dir
 from .garmin import connect
+from .prompt import clean
 from .sync import LABEL, describe, load_exports, local, plan, upload
 
 HOST = os.environ.get("IMAP_HOST", "imap.mail.ru")
@@ -33,15 +43,17 @@ USER = os.environ["IMAP_USER"]
 PASSWORD = os.environ["IMAP_PASSWORD"]
 DEFAULT_FROM = "service_int@picooc.com"   # с этого адреса PICOOC присылает выгрузки
 ALLOWED = [a.strip().lower() for a in (os.environ.get("PICOOC_FROM") or DEFAULT_FROM).split(",") if a.strip()]
-POLL = int(os.environ.get("POLL_SECONDS", "300"))
+POLL = int(os.environ.get("POLL_SECONDS") or 300)
 TZ_NAME = os.environ.get("TZ") or "Europe/Moscow"
 TZ = ZoneInfo(TZ_NAME)
 VERSION = (os.environ.get("APP_VERSION") or __version__)[:7]
 COMMIT_DATE = os.environ.get("APP_DATE") or ""      # ISO-дата коммита, из CI
 COMMIT_MSG = os.environ.get("APP_COMMIT") or ""     # первая строка сообщения коммита
-STATE_FILE = pathlib.Path(os.environ.get("GARMIN_TOKENS") or "~/.garminconnect").expanduser() / "version.txt"
+STATE_FILE = state_dir() / VERSION_FILE
 KEEP = int(os.environ.get("KEEP_EMAILS") or 10)
 GARMIN_CHECK_EVERY = dt.timedelta(hours=24)
+IMAP_TIMEOUT = 60                 # секунд; без таймаута зависшее соединение остановило бы бота навсегда
+MAX_ATTACHMENT_BYTES = 10 * 2**20  # настоящая выгрузка — десятки килобайт
 LOGIN_CMD = "docker exec -it picooc2garmin signin"
 FAILED = set()   # UID писем с ошибкой — до перезапуска не повторяем
 
@@ -112,9 +124,7 @@ STATUS = {}   # результаты проверок баннера: {'mail'|'g
 
 def check_mail():
     try:
-        with imaplib.IMAP4_SSL(HOST) as imap:
-            imap.login(USER, PASSWORD)
-            imap.select("INBOX", readonly=True)
+        with mailbox(readonly=True) as imap:
             _, data = imap.search(None, *criteria())
             total = len(data[0].split())
             _, data = imap.search(None, *criteria("UNSEEN"))
@@ -213,8 +223,7 @@ def banner():
     rows.append(("", ""))
     if notify.configured():
         rows.append(("Telegram", f"{OK if ok else FAIL} {green(info) if ok else red(info)}"))
-        on = [notify.TITLES[k] for k, v in notify.ENABLED.items() if v]
-        rows.append(("", gray("уведомления: " + (", ".join(on) if on else "все выключены"))))
+        rows.append(("", gray("уведомления: " + (", ".join(notify.enabled_titles()) or "все выключены"))))
     else:
         rows.append(("Telegram", gray("не настроен — уведомления выключены")))
 
@@ -247,8 +256,7 @@ def startup_message(prev):
     lines.append(f"{'✅' if g_ok else '❌'} Garmin: " + (f"вход выполнен — {notify.esc(g_text)}" if g_ok
                                                       else notify.esc(g_text)))
     lines.append(f"✅ Telegram: работает, {notify.route()}")
-    on = [notify.TITLES[k] for k, v in notify.ENABLED.items() if v]
-    lines.append(f"Уведомления: {notify.esc(', '.join(on) if on else 'все выключены')}")
+    lines.append(f"Уведомления: {notify.esc(', '.join(notify.enabled_titles()) or 'все выключены')}")
     return ("update" if updated else "startup"), "\n".join(lines)
 
 
@@ -287,17 +295,29 @@ def garmin(quiet=False):
 
 
 # ---------- почта ----------
+@contextlib.contextmanager
+def mailbox(readonly=False):
+    """Открытый INBOX. Сертификат сервера проверяется: сам imaplib без явного контекста
+    не проверяет ни сертификат, ни имя узла — пароль от почты мог бы перехватить посредник."""
+    with imaplib.IMAP4_SSL(HOST, ssl_context=ssl.create_default_context(), timeout=IMAP_TIMEOUT) as imap:
+        imap.login(USER, PASSWORD)
+        imap.select("INBOX", readonly=readonly)
+        yield imap
+
+
 def criteria(*extra):
-    crit = list(extra)
-    if len(ALLOWED) == 1:
-        crit += ["FROM", f'"{ALLOWED[0]}"']   # фильтр на стороне почтового сервера
-    return crit or ["ALL"]
+    """Условия поиска: письма от PICOOC_FROM отбирает сам почтовый сервер."""
+    senders = [["FROM", f'"{a}"'] for a in ALLOWED]
+    crit = senders.pop() if senders else []
+    while senders:                       # IMAP: OR принимает ровно два условия
+        crit = ["OR", *senders.pop(), *crit]
+    return [*extra, *crit] or ["ALL"]
 
 
 def allowed(sender):
+    """Адрес из PICOOC_FROM — точное совпадение; запись без «@» — домен и его поддомены."""
     addr = parseaddr(sender)[1].lower()
-    return bool(ALLOWED) and any(addr == a or addr.endswith("@" + a) or addr.endswith("." + a)
-                                 for a in ALLOWED)
+    return any(addr == a if "@" in a else addr.endswith(("@" + a, "." + a)) for a in ALLOWED)
 
 
 def text(h):
@@ -317,7 +337,7 @@ def attachments(msg, folder):
         if part.get_content_maintype() == "multipart":
             continue
         data = part.get_payload(decode=True)
-        if not data or not data.startswith(b"PK"):  # xlsx = zip-архив
+        if not data or not data.startswith(b"PK") or len(data) > MAX_ATTACHMENT_BYTES:  # xlsx = zip-архив
             continue
         p = pathlib.Path(folder) / f"{i}.xlsx"
         p.write_bytes(data)
@@ -348,10 +368,13 @@ def notify_uploaded(kind, rows):
 
 
 def process(imap, uid):
+    if uid in FAILED:
+        return
     msg = fetch(imap, uid)
-    sender, subject = text(msg["From"]), text(msg["Subject"])
-    if uid in FAILED or not allowed(sender):
+    sender = text(msg["From"])
+    if not allowed(sender):
         return  # чужие письма не трогаем вообще
+    subject = clean(text(msg["Subject"]))  # тема идёт в лог — без переводов строк и escape-последовательностей
     try:
         exports = exports_of(msg)
         if not exports:
@@ -417,9 +440,7 @@ def delete_older(imap):
 
 
 def poll():
-    with imaplib.IMAP4_SSL(HOST) as imap:
-        imap.login(USER, PASSWORD)
-        imap.select("INBOX")
+    with mailbox() as imap:
         _, data = imap.uid("SEARCH", None, *criteria("UNSEEN"))
         for uid in data[0].split():
             process(imap, uid)

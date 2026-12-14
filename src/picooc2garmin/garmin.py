@@ -5,6 +5,7 @@ import sys
 
 from garminconnect import Garmin
 
+from .env import OWN_FILES, state_dir
 from .prompt import ask, secret
 
 MFA_HINT = """
@@ -20,13 +21,14 @@ class _ResendCode(BaseException):
 
 
 def tokens_path() -> str:
-    return os.environ.get("GARMIN_TOKENS") or str(pathlib.Path("~/.garminconnect").expanduser())
+    return str(state_dir())
 
 
 def check_tokens(tokens: str) -> None:
     """Понятные ошибки вместо «Username and password are required» от библиотеки."""
     p = pathlib.Path(tokens)
-    files = [f for f in p.iterdir() if f.name != "telegram_chat.json"] if p.is_dir() else []
+    # служебные файлы бота (версия, кэш Telegram) — не сессия: с ними одними входа всё равно нет
+    files = [f for f in p.iterdir() if f.name not in OWN_FILES] if p.is_dir() else []
     if not p.exists() or (p.is_dir() and not files):
         raise FileNotFoundError("сессия Garmin не сохранена — нужен вход")
     unreadable = [f for f in ([p] + files if p.is_dir() else [p])

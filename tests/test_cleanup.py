@@ -73,7 +73,7 @@ def test_reupload_marks_newest_export_unread(api, weight_file, bp_file, monkeypa
     class Imap:
         stored = []
 
-        def __init__(self, host): pass
+        def __init__(self, host, **kw): pass
         def __enter__(self): return self
         def __exit__(self, *a): return False
         def login(self, u, p): pass
@@ -89,7 +89,7 @@ def test_reupload_marks_newest_export_unread(api, weight_file, bp_file, monkeypa
                 Imap.stored.append(args)
                 return "OK", []
 
-    monkeypatch.setattr(cleanup.imaplib, "IMAP4_SSL", Imap)
+    monkeypatch.setattr(watcher.imaplib, "IMAP4_SSL", Imap)
     cleanup.run("weight", ["--apply", "--reupload"])
     assert [pk for pk, _ in api.deleted] == [1, 2, 3]
     assert Imap.stored == [(b"3", "-FLAGS", "\\Seen")]       # письмо с весом, а не более свежее с давлением

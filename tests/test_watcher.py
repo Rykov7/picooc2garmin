@@ -112,7 +112,7 @@ def test_startup_message(monkeypatch):
 
 def test_banner_mail_counts_total_and_unseen(monkeypatch):
     class Imap:
-        def __init__(self, host): pass
+        def __init__(self, host, **kw): pass
         def __enter__(self): return self
         def __exit__(self, *a): return False
         def login(self, u, p): pass
@@ -122,3 +122,61 @@ def test_banner_mail_counts_total_and_unseen(monkeypatch):
     monkeypatch.setattr(watcher.imaplib, "IMAP4_SSL", Imap)
     line = watcher.check_mail()[0]
     assert "писем от PICOOC" in line and "6" in line and "новых" in line and "2" in line
+
+
+def test_mailbox_verifies_server_certificate(monkeypatch):
+    seen = {}
+
+    class Imap:
+        def __init__(self, host, ssl_context=None, timeout=None): seen.update(ctx=ssl_context, timeout=timeout)
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def login(self, u, p): pass
+        def select(self, box, readonly=False): seen["readonly"] = readonly
+    monkeypatch.setattr(watcher.imaplib, "IMAP4_SSL", Imap)
+    with watcher.mailbox(readonly=True):
+        pass
+    import ssl
+    assert seen["ctx"].verify_mode == ssl.CERT_REQUIRED and seen["ctx"].check_hostname
+    assert seen["timeout"] and seen["readonly"] is True
+
+
+def test_sender_must_match_exactly(monkeypatch):
+    monkeypatch.setattr(watcher, "ALLOWED", ["service_int@picooc.com"])
+    assert watcher.allowed("PICOOC <Service_Int@picooc.com>")
+    assert not watcher.allowed("evil.service_int@picooc.com")
+    assert not watcher.allowed("service_int@picooc.com.evil.example")
+    monkeypatch.setattr(watcher, "ALLOWED", ["picooc.com"])           # домен целиком
+    assert watcher.allowed("a@picooc.com") and watcher.allowed("a@mail.picooc.com")
+    assert not watcher.allowed("a@notpicooc.com")
+
+
+def test_search_criteria_filter_senders_on_server(monkeypatch):
+    monkeypatch.setattr(watcher, "ALLOWED", ["a@x.com"])
+    assert watcher.criteria("UNSEEN") == ["UNSEEN", "FROM", '"a@x.com"']
+    monkeypatch.setattr(watcher, "ALLOWED", ["a@x.com", "b@x.com", "c@x.com"])
+    assert watcher.criteria() == ["OR", "FROM", '"a@x.com"', "OR", "FROM", '"b@x.com"', "FROM", '"c@x.com"']
+
+
+def test_failed_email_is_not_downloaded_again(env, weight_file):
+    class Imap(FakeImap):
+        fetched = 0
+
+        def uid(self, cmd, *args):
+            Imap.fetched += cmd == "FETCH"
+            return super().uid(cmd, *args)
+    imap = Imap({"11": export_email(weight_file)})
+    watcher.FAILED.add("11")
+    watcher.process(imap, "11")
+    assert Imap.fetched == 0
+
+
+def test_subject_cannot_forge_log_lines(env, tmp_path, capsys):
+    import email.message
+    msg = email.message.EmailMessage()
+    msg["From"] = "service_int@picooc.com"
+    msg["Subject"] = "=?utf-8?b?" + __import__("base64").b64encode("тема\n✓ поддельная \x1b[2Jстрока".encode()).decode() + "?="
+    msg.set_content("без вложений")
+    watcher.process(FakeImap({"12": msg.as_bytes()}), "12")
+    out = capsys.readouterr().out
+    assert "\x1b[2J" not in out and "тема✓ поддельная строка" in out

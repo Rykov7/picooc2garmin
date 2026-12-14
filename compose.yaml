@@ -7,9 +7,9 @@ services:
     restart: unless-stopped
     pull_policy: always                        # fetch the fresh :latest on every (re)deploy
     environment:
-      IMAP_USER: ${IMAP_USER}                  # mailbox that receives Picooc exports
+      IMAP_USER: ${IMAP_USER}                  # mailbox that receives PICOOC exports
       IMAP_PASSWORD: ${IMAP_PASSWORD}          # app password for that mailbox
-      PICOOC_FROM: ${PICOOC_FROM:-service_int@picooc.com}   # Picooc sender
+      PICOOC_FROM: ${PICOOC_FROM:-service_int@picooc.com}   # PICOOC sender
       IMAP_HOST: ${IMAP_HOST:-imap.mail.ru}
       POLL_SECONDS: ${POLL_SECONDS:-300}
       KEEP_EMAILS: ${KEEP_EMAILS:-10}          # processed exports kept per type, 0 = keep all
