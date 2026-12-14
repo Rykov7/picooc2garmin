@@ -3,7 +3,7 @@
 # 🔄 picooc2garmin
 
 **Your PICOOC scale and blood pressure monitor — in Garmin Connect.**
-Export your data from the PICOOC app to e-mail, and within minutes your scale weigh-ins and blood pressure monitor readings show up in Garmin Connect with as much detail as Garmin can store. Weight and blood pressure are exported separately, but every export contains the full history, so once a month is enough.
+Export your data from the PICOOC app to e-mail, and within minutes your scale weigh-ins and blood pressure monitor readings show up in Garmin Connect with as much detail as Garmin can store. Weight and blood pressure are exported separately, but every export contains the full history, so you can do it as rarely as you like.
 
 [![Docker image](https://github.com/Rykov7/picooc2garmin/actions/workflows/docker.yml/badge.svg)](https://github.com/Rykov7/picooc2garmin/actions/workflows/docker.yml)
 [![ghcr.io](https://img.shields.io/badge/ghcr.io-picooc2garmin-2496ED?logo=docker&logoColor=white)](https://github.com/Rykov7/picooc2garmin/pkgs/container/picooc2garmin)
@@ -145,9 +145,9 @@ The password is not stored — only the session tokens, in the `garmin_tokens` v
 |---|:---:|---|
 | `IMAP_USER` | ✅ | Mailbox that receives the exports |
 | `IMAP_PASSWORD` | ✅ | App password for that mailbox (not the main password) |
-| `PICOOC_FROM` | | Sender of the PICOOC e-mails, default `service_int@picooc.com` |
-| `IMAP_HOST` | | IMAP server, default `imap.mail.ru` (`imap.gmail.com`, `imap.yandex.ru`, …) |
-| `POLL_SECONDS` | | Mailbox check interval, default `300` |
+| `PICOOC_FROM` | | Sender of the PICOOC e-mails, default `service_int@picooc.com`. Several addresses: separate with commas |
+| `IMAP_HOST` | | IMAP server (TLS, port 993; the server certificate is verified), default `imap.mail.ru` (`imap.gmail.com`, `imap.yandex.ru`, …) |
+| `POLL_SECONDS` | | Mailbox check interval in seconds, default `300` |
 | `TZ` | | Time zone for logs and blood pressure times, default `Europe/Moscow`. Any [tz database name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones#List) (copy from the *TZ identifier* column) |
 | `UPLOAD_LEAN_MASS` | | Upload lean body mass into Garmin's "Skeletal Muscle Mass", default `true`. Why this field isn't quite right — see [Good to know](#good-to-know) |
 | `UPLOAD_VISCERAL_FAT` | | Upload visceral fat (on PICOOC's scale, not Garmin's), default `true` |
@@ -161,7 +161,7 @@ Optional Telegram alerts from **your own** bot.
 2. Open your bot in Telegram and send it `/start` — bots can only message people who have started them.
 3. Set the variables and redeploy:
 
-| Variable | Default | When it fires |
+| Variable | Default | Description |
 |---|:---:|---|
 | `TELEGRAM_BOT_TOKEN` | — | Bot token from BotFather |
 | `TELEGRAM_CHAT` | — | Your `@username` or numeric chat id |
@@ -239,7 +239,8 @@ If you get `{"ok":true,...}`, Telegram is reachable and you don't need a proxy. 
   2. delete it in Garmin Connect by hand — open the weigh-in or blood pressure reading (on the web: *Health Stats → Weight* or *Blood Pressure*) and delete it.
 
   The scripts in [Tools](#tools) don't fit this: they delete everything in the export's date range, not a single entry.
-- 📬 A processed e-mail is marked as read; the last `KEEP_EMAILS` exports of each type are kept, older ones deleted (every export contains the full history). If something fails, the e-mail stays **unread**; details are in the container logs.
+- 📬 A processed e-mail is marked as read; the last `KEEP_EMAILS` exports of each type are kept, older ones deleted (every export contains the full history). If something fails, the e-mail stays **unread**; details are in the container logs. The bot tries it again after the container restarts, or right after a new sign-in if the Garmin session was the problem.
+- 🔐 **The bot trusts the sender address, and that can be forged.** Anyone who knows your mailbox address can send an e-mail "from PICOOC" with made-up measurements, and they will be uploaded to Garmin. Existing entries can't be deleted or changed this way. One more reason to use a dedicated mailbox for the exports and not publish its address.
 - 📝 The log stays quiet: a startup summary (mailbox, Garmin account, latest data), then only uploaded measurements and errors.
 - 🕗 PICOOC exports **weight** times in UTC+8 and **blood pressure** in local time — both are converted to real time.
 - 📱 **Visceral fat shows only on Garmin Connect web**, not in the mobile app. The app shows only what Garmin's own scales measure. Index S2 doesn't measure visceral fat, so the app has no screen for it, even though Garmin stores the value and the web shows it. Garmin's own scales send six metrics: weight, BMI, body fat %, skeletal muscle mass, bone mass and body water %. Visceral fat on top of that comes only from this bot.
@@ -286,14 +287,14 @@ If you get `{"ok":true,...}`, Telegram is reachable and you don't need a proxy. 
   </details>
 - 🚫 **Metabolic age** is not uploaded: Garmin web shows it as a garbage number.
 - 🚫 **BMR (basal metabolic rate)** is not uploaded. PICOOC calculates it, and Garmin's upload format accepts the field, but doesn't keep it. We checked: we uploaded weigh-ins with BMR and read them back from Garmin — there's no BMR field at all, neither on the web nor in the app. Garmin silently drops the value, so sending it is pointless.
-- ⚠️ Garmin access uses the unofficial [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) library. If Garmin changes its sign-in, the bot may stop working until the library is updated. Dependencies, this library included, are checked for updates every night and upgraded automatically only if the tests pass. When that happens, the fix ships as a new image: with the [recommended Portainer setup](#portainer) every installation updates itself, nothing to do on your side. Until then the bot reports the problem in the log and, if enabled, in Telegram.
+- ⚠️ Garmin access uses the unofficial [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) library. If Garmin changes its sign-in, the bot may stop working until the library is updated — it reports that in the log and, if enabled, in Telegram. Dependencies, this library included, are checked for updates every night and upgraded automatically only if the tests pass. The fix ships as a new image: with the [recommended Portainer setup](#portainer) every installation updates itself, nothing to do on your side.
 
 ## Health Connect
 
 Recent versions of the PICOOC app can write measurements to Android **[Health Connect](https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata)**. **This project doesn't need it** — it works from the e-mail export.
 
 - Health Connect is an on-device store: data stays on the phone, there is no cloud or server API. Only Android apps on the same phone can read it, so a server-side bot can't.
-- Health Connect only works where Google services are present. On Android 14 and later it's built into the system and opened from Settings; on older versions it's a separate app with no window of its own, and cloud backups exist only from Android 14. It needs Android 9 or later with Google services. On phones without them (Huawei with HarmonyOS or microG, for example) it's limited or doesn't open at all. This bot doesn't need Health Connect: the PICOOC e-mail export is enough.
+- Health Connect needs Android 9 or later with Google services. On Android 14 and later it's built into the system and opened from Settings; on older versions it's a separate app with no window of its own, and cloud backups exist only from Android 14. On phones without Google services (Huawei with HarmonyOS or microG, for example) it's limited or doesn't open at all.
 - Garmin Connect only *writes* to Health Connect and never reads from it, so it won't pick up PICOOC data from there.
 - For fully automatic weight sync without the export button you'd need an Android app on the phone that reads Health Connect and uploads to Garmin, e.g. the open-source [Extra Health Garmin](https://github.com/zamotkin/extrahealthgarmin) (blood pressure too). If you use both, don't sync the same data through each, or you'll get duplicates.
 
@@ -332,7 +333,6 @@ Manual entry looks the simplest, but it actually takes the most steps: open Garm
 Extra Health Garmin only gets what PICOOC writes to Health Connect, and for body composition that's just weight, body fat % and lean mass. Both tools put lean mass into Garmin's muscle mass field (why — see [Good to know](#good-to-know)).
 
 If you want to keep your phone free of background work a server can do, this bot is the lighter choice for the phone.
-
 
 ## Run locally on Windows
 

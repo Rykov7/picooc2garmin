@@ -3,7 +3,7 @@
 # 🔄 picooc2garmin
 
 **把 PICOOC 体脂秤和血压计的数据同步到 Garmin Connect。**
-在 PICOOC 应用中把数据导出到邮箱，几分钟后体重和血压记录就会出现在 Garmin Connect 中，并尽可能完整地包含 Garmin 能保存的所有指标。体重和血压需要分别导出，但每次导出都包含全部历史，所以每月导出一次就足够了。
+在 PICOOC 应用中把数据导出到邮箱，几分钟后体重和血压记录就会出现在 Garmin Connect 中，并尽可能完整地包含 Garmin 能保存的所有指标。体重和血压需要分别导出，但每次导出都包含全部历史，所以想多久导出一次都可以。
 
 [![Docker image](https://github.com/Rykov7/picooc2garmin/actions/workflows/docker.yml/badge.svg)](https://github.com/Rykov7/picooc2garmin/actions/workflows/docker.yml)
 [![ghcr.io](https://img.shields.io/badge/ghcr.io-picooc2garmin-2496ED?logo=docker&logoColor=white)](https://github.com/Rykov7/picooc2garmin/pkgs/container/picooc2garmin)
@@ -96,7 +96,7 @@ PICOOC 没有与 Garmin 的集成，但可以把数据导出发送到你的邮�
 1. **Stacks → Add stack → Repository → Create new source**。
 2. **Source name**：`picooc2garmin`。
 3. **Repository URL**：`https://github.com/Rykov7/picooc2garmin`。
-4. **Authentication**——关闭（默认是开启的，而本仓库是公开的）。**Skip TLS verification** 保持不变。
+4. **Authentication**——关闭（默认是开启的，而本仓库是公开的）**。Skip TLS verification** 保持不变。
 5. **Enable polling**——开启并设置 **Fetch interval**，例如 `1h`（格式：`300s`、`5m`、`1h30m`、`7d`）。这样 Portainer 会自动更新 stack。
 6. 点击右下角的 **Continue**，在 **Access control** 步骤中点击 **Create**。该源会出现在 **GitOps Sources** 中，状态为 **Healthy**。
 
@@ -107,9 +107,9 @@ PICOOC 没有与 Garmin 的集成，但可以把数据导出发送到你的邮�
 3. **Environment variables → Advanced mode**：粘贴 [`.env.example`](../.env.example) 的内容——所有变量都会填入默认值。填写 `IMAP_USER` 和 `IMAP_PASSWORD`（见[配置](#配置)），不需要的行可以删除。
 4. 点击 **Deploy the stack**，然后[登录 Garmin](#登录-garmin)。
 
-**更新。** 开启 polling 后，Portainer 会发现新的提交并重新部署 stack，而 `compose.yaml` 中的 `pull_policy: always` 会让它拉取最新镜像——不需要 Portainer 的付费选项 *Re-pull image*。手动更新：**Pull and redeploy**。
+**更新。** 开启 polling 后，Portainer 会发现新的提交并重新部署 stack，而 `compose.yaml` 中的 `pull_policy: always` 会让它拉取最新镜像——不需要 Portainer 的付费选项 *Re-pull image*。手动更新**：Pull and redeploy**。
 
-- 删除 stack 时其卷会保留（已验证），所以 Garmin 会话不会丢失。**同名**的新 stack 会接管旧的 `<stack>_garmin_tokens` 卷——无需重新登录。
+- 删除 stack 时其卷会保留（已验证），所以 Garmin 会话不会丢失**。同名**的新 stack 会接管旧的 `<stack>_garmin_tokens` 卷——无需重新登录。
 - 重命名或迁移 stack 后，Portainer 可能将其显示为 **Inactive**，点击 Start 会提示该 stack“already running”。重启 Portainer 无效，**Pull and redeploy** 可以解决。
 
 如果 Portainer 无法访问 GitHub，可以选择 **Web editor** 代替 **Repository**，粘贴 [`compose.yaml`](../compose.yaml) 的内容。
@@ -145,8 +145,8 @@ docker exec -it picooc2garmin signin
 |---|:---:|---|
 | `IMAP_USER` | ✅ | 接收导出邮件的邮箱 |
 | `IMAP_PASSWORD` | ✅ | 该邮箱的应用专用密码（不是主密码） |
-| `PICOOC_FROM` | | PICOOC 邮件的发件人，默认 `service_int@picooc.com` |
-| `IMAP_HOST` | | IMAP 服务器，默认 `imap.mail.ru`（`imap.gmail.com`、`imap.qq.com`、`imap.163.com` 等） |
+| `PICOOC_FROM` | | PICOOC 邮件的发件人，默认 `service_int@picooc.com`。多个地址用英文逗号分隔 |
+| `IMAP_HOST` | | IMAP 服务器（TLS，端口 993；会验证服务器证书），默认 `imap.mail.ru`（`imap.gmail.com`、`imap.qq.com`、`imap.163.com` 等） |
 | `POLL_SECONDS` | | 检查邮箱的间隔（秒），默认 `300` |
 | `TZ` | | 日志和血压时间所用的时区，默认 `Europe/Moscow`（中国用户填 `Asia/Shanghai`）。可填任何 [tz 数据库名称](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones#List)（复制 *TZ identifier* 列中的值） |
 | `UPLOAD_LEAN_MASS` | | 把去脂体重写入 Garmin 的“骨骼肌量”，默认 `true`。为什么这个字段不完全对应——见[须知](#须知) |
@@ -161,7 +161,7 @@ docker exec -it picooc2garmin signin
 2. 在 Telegram 中打开你的机器人并发送 `/start`——机器人只能给启动过它的人发消息。
 3. 设置以下变量并重新部署：
 
-| 变量 | 默认值 | 何时发送 |
+| 变量 | 默认值 | 说明 |
 |---|:---:|---|
 | `TELEGRAM_BOT_TOKEN` | — | BotFather 提供的机器人令牌 |
 | `TELEGRAM_CHAT` | — | 你的 `@username` 或数字 chat id |
@@ -239,7 +239,8 @@ curl -s -m 10 https://api.telegram.org/bot<TOKEN>/getMe; echo
   2. 在 Garmin Connect 中手动删除——打开那条体重或血压记录（网页版：*Health Stats → Weight* 或 *Blood Pressure*，菜单名称随界面语言而变）并删除。
 
   [工具](#工具)中的脚本不适合这种情况：它们会删除导出时间范围内的全部记录，而不是单条。
-- 📬 处理过的邮件会被标记为已读；每种类型保留最近 `KEEP_EMAILS` 封导出邮件，更早的会被删除（每次导出都包含全部历史）。如果处理失败，邮件会保持**未读**，详情见容器日志。
+- 📬 处理过的邮件会被标记为已读；每种类型保留最近 `KEEP_EMAILS` 封导出邮件，更早的会被删除（每次导出都包含全部历史）。如果处理失败，邮件会保持**未读**，详情见容器日志。容器重启后机器人会再次尝试；如果问题出在 Garmin 登录，重新登录后会立即重试。
+- 🔐 **机器人信任发件人地址，而发件人地址可以伪造**。知道你邮箱地址的人可以发来一封“来自 PICOOC”的邮件，里面是编造的测量数据，它们会被上传到 Garmin。已有的记录无法通过这种方式删除或修改。这也是为导出单独使用一个邮箱、并且不公开其地址的又一个理由。
 - 📝 日志很安静：启动时显示一份摘要（邮箱、Garmin 账号、最新数据），之后只记录上传的测量和错误。
 - 🕗 PICOOC 导出的**体重**时间是 UTC+8，**血压**时间是手机本地时间——两者都会被换算成真实时间。
 - 📱 **内脏脂肪只在 Garmin Connect 网页版中显示**，手机应用中看不到。手机应用只显示 Garmin 自家体脂秤测量的指标。Index S2 不测内脏脂肪，所以应用中没有对应的页面，尽管 Garmin 保存了这个值，网页版也会显示。Garmin 自家体脂秤上传六项指标：体重、BMI、体脂率、骨骼肌量、骨量和水分率。内脏脂肪是本机器人额外提供的。
@@ -286,14 +287,14 @@ curl -s -m 10 https://api.telegram.org/bot<TOKEN>/getMe; echo
   </details>
 - 🚫 **代谢年龄**不会上传：Garmin 网页版会把它显示成一个乱码般的数字。
 - 🚫 **基础代谢率（BMR）**不会上传。PICOOC 会计算它，Garmin 的上传格式也接受这个字段，但并不保存。我们验证过：上传带有 BMR 的称重记录后再从 Garmin 读回——根本没有 BMR 字段，网页版和应用中都没有。Garmin 会悄悄丢弃这个值，所以上传它没有意义。
-- ⚠️ 访问 Garmin 使用的是非官方库 [python-garminconnect](https://github.com/cyberjunky/python-garminconnect)。如果 Garmin 更改了登录方式，在该库更新之前机器人可能无法工作。 包括该库在内的依赖每晚都会检查更新，只有通过测试才会自动升级。出现这种情况时，修复会以新镜像发布：使用[推荐的 Portainer 安装方式](#portainer)时，所有安装都会自动更新，无需你做任何操作。在此之前，机器人会在日志中报告问题，如已开启，也会通过 Telegram 通知。
+- ⚠️ 访问 Garmin 使用的是非官方库 [python-garminconnect](https://github.com/cyberjunky/python-garminconnect)。如果 Garmin 更改了登录方式，在该库更新之前机器人可能无法工作——它会在日志中报告，如已开启，也会通过 Telegram 通知。包括该库在内的依赖每晚都会检查更新，只有通过测试才会自动升级。修复会以新镜像发布：使用[推荐的 Portainer 安装方式](#portainer)时，所有安装都会自动更新，无需你做任何操作。
 
 ## Health Connect
 
-新版 PICOOC 应用可以把测量数据写入 Android 的 **[Health Connect](https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata)**。**本项目不需要它**——它基于邮件导出工作。
+新版 PICOOC 应用可以把测量数据写入 Android 的 **[Health Connect](https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata)****。本项目不需要它**——它基于邮件导出工作。
 
 - Health Connect 是手机上的本地存储：数据留在手机里，没有云端或服务器 API。只有同一部手机上的 Android 应用能读取它，所以运行在服务器上的机器人无法访问。
-- Health Connect 只能在有 Google 服务的手机上使用。在 Android 14 及以上版本，它内置于系统中，从“设置”打开；在更早的版本中，它是一个没有独立窗口的单独应用，并且只有 Android 14 起才有云端备份。它需要 Android 9 或更高版本以及 Google 服务。在没有 Google 服务的手机上（例如搭载 HarmonyOS 的华为手机或 microG），它功能受限或根本无法打开——这也包括大多数在中国大陆销售的手机。本机器人不需要 Health Connect：PICOOC 的邮件导出就足够了。
+- Health Connect 需要 Android 9 或更高版本以及 Google 服务。在 Android 14 及以上版本，它内置于系统中，从“设置”打开；在更早的版本中，它是一个没有独立窗口的单独应用，并且只有 Android 14 起才有云端备份。在没有 Google 服务的手机上（例如搭载 HarmonyOS 的华为手机或 microG），它功能受限或根本无法打开——这也包括大多数在中国大陆销售的手机。
 - Garmin Connect 只会*写入* Health Connect，从不读取，所以它不会从那里获取 PICOOC 的数据。
 - 如果想完全自动同步体重、无需点击导出，你需要在手机上安装一个读取 Health Connect 并上传到 Garmin 的 Android 应用，例如开源的 [Extra Health Garmin](https://github.com/zamotkin/extrahealthgarmin)（也支持血压）。如果两者同时使用，不要通过两条途径同步同样的数据，否则会出现重复记录。
 
@@ -359,7 +360,7 @@ delete-weight --apply --reupload   # 2. 删除，并让机器人重新上传全�
 - **不加 `--apply`** 时，命令只显示将要删除的内容。
 - **`--reupload`** 会在删除后把这封邮件标记为未读，机器人在下一次检查邮箱时会从中重新上传全部数据。不加这个参数，数据会保持删除状态，直到你再次导出。
 - 该时间范围内的**一切**都会被删除：机器人上传的记录、**手动录入的记录**以及其他设备的测量。如果你以前手动录入过体重，这些也会被删除。
-- 删除六年的历史大约需要 20 分钟。**命令运行期间不要在 PICOOC 中导出：** 机器人对每封邮件只处理一次，只会恢复已经删除的那些天，而命令随后会删掉其余的。如果已经发生，等删除结束后再导出一次——机器人会补上缺少的记录，不会重复。
+- 删除六年的历史大约需要 20 分钟**。命令运行期间不要在 PICOOC 中导出：** 机器人对每封邮件只处理一次，只会恢复已经删除的那些天，而命令随后会删掉其余的。如果已经发生，等删除结束后再导出一次——机器人会补上缺少的记录，不会重复。
 - 更换体脂秤时无需删除任何东西：新的测量会接着历史继续记录。
 
 没有服务器时，在 Windows 上（环境配置见 [`windows/`](../windows/README.zh-CN.md)），同样的命令接受导出文件：
