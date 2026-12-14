@@ -43,7 +43,7 @@ def env(monkeypatch):
     api = FakeApi()
     sent = []
     monkeypatch.setattr(watcher, "garmin", lambda quiet=False: api)
-    monkeypatch.setattr(watcher, "FAILED", set())
+    monkeypatch.setattr(watcher, "FAILED", {})
     monkeypatch.setattr(watcher, "KEEP", 0)
     monkeypatch.setattr(notify, "send", lambda kind, text, **kw: sent.append((kind, text)))
     import picooc2garmin.sync as s
@@ -166,7 +166,7 @@ def test_failed_email_is_not_downloaded_again(env, weight_file):
             Imap.fetched += cmd == "FETCH"
             return super().uid(cmd, *args)
     imap = Imap({"11": export_email(weight_file)})
-    watcher.FAILED.add("11")
+    watcher.FAILED["11"] = (watcher.now(), "ошибка")
     watcher.process(imap, "11")
     assert Imap.fetched == 0
 
@@ -180,3 +180,24 @@ def test_subject_cannot_forge_log_lines(env, tmp_path, capsys):
     watcher.process(FakeImap({"12": msg.as_bytes()}), "12")
     out = capsys.readouterr().out
     assert "\x1b[2J" not in out and "тема✓ поддельная строка" in out
+
+
+def test_failed_email_is_retried_in_an_hour_without_repeating_the_error(env, tmp_path, weight_file, capsys):
+    api, sent = env
+    junk = tmp_path / "photo.jpg"
+    junk.write_bytes(b"\xff\xd8not an export")
+    imap = FakeImap({"13": export_email(junk)})
+    watcher.process(imap, "13")
+    assert len(sent) == 1 and "повторю через час" in capsys.readouterr().out
+
+    hour_ago = watcher.now() - watcher.RETRY_EVERY
+    watcher.FAILED["13"] = (hour_ago, watcher.FAILED["13"][1])
+    watcher.process(imap, "13")                       # та же ошибка — молчим
+    assert len(sent) == 1 and capsys.readouterr().out == ""
+    assert watcher.FAILED["13"][0] > hour_ago         # следующая попытка снова через час
+
+    imap.messages["13"] = export_email(weight_file)   # причина ушла (например, Garmin снова отвечает)
+    watcher.FAILED["13"] = (hour_ago, watcher.FAILED["13"][1])
+    watcher.process(imap, "13")
+    assert "13" not in watcher.FAILED and "\\Seen" in imap.flags["13"]
+    assert "обработано при повторе" in capsys.readouterr().out

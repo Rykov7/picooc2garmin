@@ -165,7 +165,7 @@ Optional Telegram alerts from **your own** bot.
 |---|:---:|---|
 | `TELEGRAM_BOT_TOKEN` | — | Bot token from BotFather |
 | `TELEGRAM_CHAT` | — | Your `@username` or numeric chat id |
-| `TELEGRAM_API_URL` | `api.telegram.org` | Bot API domain (`https://` is added automatically). Set it to your own reverse proxy if Telegram can't be reached from the server — see [Telegram proxy](#telegram-proxy) |
+| `TELEGRAM_API_URL` | `api.telegram.org` | Bot API domain (`https://` is added automatically; plain `http://` is refused so the token never travels unencrypted). Set it to your own reverse proxy if Telegram can't be reached from the server — see [Telegram proxy](#telegram-proxy) |
 | `NOTIFY_GARMIN_AUTH` | `true` | Garmin session expired — the message contains the command to sign in again |
 | `NOTIFY_ERRORS` | `true` | Mailbox unavailable, or an export e-mail couldn't be processed |
 | `NOTIFY_WEIGHT` | `false` | New weigh-ins were uploaded (date, weight, body fat) |
@@ -239,7 +239,7 @@ If you get `{"ok":true,...}`, Telegram is reachable and you don't need a proxy. 
   2. delete it in Garmin Connect by hand — open the weigh-in or blood pressure reading (on the web: *Health Stats → Weight* or *Blood Pressure*) and delete it.
 
   The scripts in [Tools](#tools) don't fit this: they delete everything in the export's date range, not a single entry.
-- 📬 A processed e-mail is marked as read; the last `KEEP_EMAILS` exports of each type are kept, older ones deleted (every export contains the full history). If something fails, the e-mail stays **unread**; details are in the container logs. The bot tries it again after the container restarts, or right after a new sign-in if the Garmin session was the problem.
+- 📬 A processed e-mail is marked as read; the last `KEEP_EMAILS` exports of each type are kept, older ones deleted (every export contains the full history). If something fails, the e-mail stays **unread**; details are in the container logs. The bot retries it by itself once an hour, or right after a new sign-in if the Garmin session was the problem. The same error is reported only once.
 - 🔐 **The bot trusts the sender address, and that can be forged.** Anyone who knows your mailbox address can send an e-mail "from PICOOC" with made-up measurements, and they will be uploaded to Garmin. Existing entries can't be deleted or changed this way. One more reason to use a dedicated mailbox for the exports and not publish its address.
 - 📝 The log stays quiet: a startup summary (mailbox, Garmin account, latest data), then only uploaded measurements and errors.
 - 🕗 PICOOC exports **weight** times in UTC+8 and **blood pressure** in local time — both are converted to real time.

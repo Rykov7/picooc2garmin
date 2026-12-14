@@ -3,7 +3,8 @@
 Переменные окружения:
   TELEGRAM_BOT_TOKEN   — токен вашего бота от @BotFather
   TELEGRAM_API_URL     — домен Bot API, по умолчанию api.telegram.org (https:// подставляется сам). Укажите свой
-                         обратный прокси, если Telegram недоступен с сервера.
+                         обратный прокси, если Telegram недоступен с сервера. Только https: токен бота —
+                         часть адреса, по http он ушёл бы открытым текстом.
   TELEGRAM_CHAT        — куда писать: числовой chat_id или username (@name / name).
                          Username превращается в chat_id через getUpdates — для этого
                          нужно один раз написать боту /start. Найденный id кэшируется.
@@ -55,6 +56,8 @@ def configured() -> bool:
 
 
 def _api(method: str, **params):
+    if not API_URL.startswith("https://"):
+        raise RuntimeError("TELEGRAM_API_URL должен быть https — по http токен бота ушёл бы открытым текстом")
     data = urllib.parse.urlencode(params).encode() if params else None
     req = urllib.request.Request(f"{API_URL}/bot{TOKEN}/{method}", data=data)
     try:

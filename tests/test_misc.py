@@ -65,3 +65,13 @@ def test_upload_rejects_unknown_flag(weight_file):
     from picooc2garmin import sync
     with pytest.raises(SystemExit):
         sync.main([str(weight_file), "--dryrun", "--yes"])   # опечатка не должна привести к загрузке
+
+
+def test_telegram_token_never_goes_over_plain_http(monkeypatch):
+    from picooc2garmin import notify
+    called = []
+    monkeypatch.setattr(notify.urllib.request, "urlopen", lambda *a, **k: called.append(a))
+    monkeypatch.setattr(notify, "API_URL", "http://tg.example.com")
+    with pytest.raises(RuntimeError, match="https"):
+        notify._api("getMe")
+    assert called == []

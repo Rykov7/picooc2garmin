@@ -165,7 +165,7 @@ docker exec -it picooc2garmin signin
 |---|:---:|---|
 | `TELEGRAM_BOT_TOKEN` | — | BotFather 提供的机器人令牌 |
 | `TELEGRAM_CHAT` | — | 你的 `@username` 或数字 chat id |
-| `TELEGRAM_API_URL` | `api.telegram.org` | Bot API 域名（会自动加上 `https://`）。如果服务器无法访问 Telegram，可以填你自己的反向代理——见 [Telegram 代理](#telegram-代理) |
+| `TELEGRAM_API_URL` | `api.telegram.org` | Bot API 域名（会自动加上 `https://`；不接受 `http://`，以免令牌以明文传输）。如果服务器无法访问 Telegram，可以填你自己的反向代理——见 [Telegram 代理](#telegram-代理) |
 | `NOTIFY_GARMIN_AUTH` | `true` | Garmin 会话过期——消息中包含重新登录的命令 |
 | `NOTIFY_ERRORS` | `true` | 邮箱无法访问，或某封导出邮件处理失败 |
 | `NOTIFY_WEIGHT` | `false` | 已上传新的体重记录（日期、体重、体脂率） |
@@ -239,7 +239,7 @@ curl -s -m 10 https://api.telegram.org/bot<TOKEN>/getMe; echo
   2. 在 Garmin Connect 中手动删除——打开那条体重或血压记录（网页版：*Health Stats → Weight* 或 *Blood Pressure*，菜单名称随界面语言而变）并删除。
 
   [工具](#工具)中的脚本不适合这种情况：它们会删除导出时间范围内的全部记录，而不是单条。
-- 📬 处理过的邮件会被标记为已读；每种类型保留最近 `KEEP_EMAILS` 封导出邮件，更早的会被删除（每次导出都包含全部历史）。如果处理失败，邮件会保持**未读**，详情见容器日志。容器重启后机器人会再次尝试；如果问题出在 Garmin 登录，重新登录后会立即重试。
+- 📬 处理过的邮件会被标记为已读；每种类型保留最近 `KEEP_EMAILS` 封导出邮件，更早的会被删除（每次导出都包含全部历史）。如果处理失败，邮件会保持**未读**，详情见容器日志。机器人会每小时自动重试一次；如果问题出在 Garmin 登录，重新登录后会立即重试。同一个错误只报告一次。
 - 🔐 **机器人信任发件人地址，而发件人地址可以伪造**。知道你邮箱地址的人可以发来一封“来自 PICOOC”的邮件，里面是编造的测量数据，它们会被上传到 Garmin。已有的记录无法通过这种方式删除或修改。这也是为导出单独使用一个邮箱、并且不公开其地址的又一个理由。
 - 📝 日志很安静：启动时显示一份摘要（邮箱、Garmin 账号、最新数据），之后只记录上传的测量和错误。
 - 🕗 PICOOC 导出的**体重**时间是 UTC+8，**血压**时间是手机本地时间——两者都会被换算成真实时间。

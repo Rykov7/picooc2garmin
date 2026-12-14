@@ -15,7 +15,7 @@
 помечается прочитанным. Из обработанных писем хранятся последние KEEP_EMAILS каждого
 типа (вес/давление), более старые удаляются — выгрузка PICOOC всегда содержит всю историю.
 Если синхронизация не удалась, письмо остаётся непрочитанным и повторно пробуется
-после перезапуска контейнера, а при разлогине Garmin — сразу после нового входа.
+раз в час, а при разлогине Garmin — сразу после нового входа.
 """
 import contextlib
 import datetime as dt
@@ -55,7 +55,8 @@ GARMIN_CHECK_EVERY = dt.timedelta(hours=24)
 IMAP_TIMEOUT = 60                 # секунд; без таймаута зависшее соединение остановило бы бота навсегда
 MAX_ATTACHMENT_BYTES = 10 * 2**20  # настоящая выгрузка — десятки килобайт
 LOGIN_CMD = "docker exec -it picooc2garmin signin"
-FAILED = set()   # UID писем с ошибкой — до перезапуска не повторяем
+RETRY_EVERY = dt.timedelta(hours=1)
+FAILED = {}      # UID письма с ошибкой → (когда пробовали, текст ошибки); повтор раз в RETRY_EVERY
 
 # ---------- оформление ----------
 COLOR = not os.environ.get("NO_COLOR")
@@ -368,7 +369,8 @@ def notify_uploaded(kind, rows):
 
 
 def process(imap, uid):
-    if uid in FAILED:
+    failed = FAILED.get(uid)   # (когда, ошибка) прошлой попытки
+    if failed and now() - failed[0] < RETRY_EVERY:
         return
     msg = fetch(imap, uid)
     sender = text(msg["From"])
@@ -397,16 +399,22 @@ def process(imap, uid):
                 branch = gray("└" if done == total else "├")
                 log(f"  {branch} {OK} {gray(f'[{done}/{total}]')} {LABEL[kind].lower()} {when}  {what}")
     except Exception as e:
-        FAILED.add(uid)
+        error = f"{type(e).__name__}: {e}"
+        FAILED[uid] = (now(), error)
+        if failed and failed[1] == error:
+            return  # повтор с той же ошибкой: о ней уже сообщили, лог и Telegram не засоряем
         log(f"{FAIL} {red('ошибка обработки письма')} от {parseaddr(sender)[1]} — {subject}")
-        log("  " + gray("│"), f"{type(e).__name__}: {e}")
+        log("  " + gray("│"), error)
         log("  письмо оставлено непрочитанным" + (", обработаю после входа в Garmin" if garmin_ok is False
-                                                   else ", повтор после перезапуска контейнера"))
+                                                   else ", повторю через час"))
         if garmin_ok is not False:  # о разлогине уже сообщили отдельным уведомлением
             notify.send("errors", "❗ <b>Не удалось обработать письмо PICOOC</b>\n"
-                                  f"<code>{notify.esc(type(e).__name__)}: {notify.esc(e)}</code>\n"
-                                  "Письмо оставлено непрочитанным.")
+                                  f"<code>{notify.esc(error)}</code>\n"
+                                  "Письмо оставлено непрочитанным, повторю через час.")
         return
+
+    if FAILED.pop(uid, None):
+        log(f"{OK} письмо от {parseaddr(sender)[1]} обработано при повторе")
 
     imap.uid("STORE", uid, "+FLAGS", "\\Seen")
     for kind, rows in uploaded.items():
