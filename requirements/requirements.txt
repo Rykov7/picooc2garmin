@@ -12,7 +12,7 @@ curl-cffi==0.17.1
     #   garminconnect
 et-xmlfile==2.0.0
     # via openpyxl
-garminconnect==0.3.22
+garminconnect==0.3.23
     # via -r requirements/requirements.in
 idna==3.22
     # via requests
