@@ -16,7 +16,7 @@ garminconnect==0.3.23
     # via -r requirements/requirements.in
 idna==3.22
     # via requests
-numpy==2.5.5
+numpy==2.6.0
     # via pandas
 openpyxl==3.1.5
     # via -r requirements/requirements.in
