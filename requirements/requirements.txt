@@ -6,7 +6,7 @@ cffi==2.1.1
     # via curl-cffi
 charset-normalizer==3.5.3
     # via requests
-curl-cffi==0.17.1
+curl-cffi==0.18.0
     # via
     #   -r requirements/requirements.in
     #   garminconnect
